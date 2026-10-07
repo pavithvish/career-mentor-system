@@ -1,0 +1,1058 @@
+/* ============================================================
+   STUDENT PROFILE PAGE
+   ============================================================ */
+
+.profile-page {
+  min-height: 100vh;
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+
+  background:
+    linear-gradient(
+      180deg,
+      #eefafa 0%,
+      #f5fbfb 48%,
+      #ffffff 100%
+    );
+
+  color: #174d55;
+
+  font-family:
+    "Inter",
+    "Segoe UI",
+    Arial,
+    sans-serif;
+}
+
+
+/* ============================================================
+   HEADER
+   ============================================================ */
+
+.profile-header {
+  height: 210px;
+  width: 100%;
+
+  position: relative;
+  overflow: hidden;
+
+  background:
+    linear-gradient(
+      110deg,
+      #075e5b 0%,
+      #087d77 48%,
+      #096d69 100%
+    );
+
+  color: white;
+}
+#075e5b
+
+/* HEADER DECORATION */
+
+.profile-header::before {
+  content: "";
+  position: absolute;
+
+  width: 520px;
+  height: 520px;
+
+  right: -160px;
+  top: -330px;
+
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+}
+
+.profile-header::after {
+  content: "";
+  position: absolute;
+
+  width: 430px;
+  height: 430px;
+
+  right: -90px;
+  top: -270px;
+
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 50%;
+}
+
+
+.profile-header-inner {
+  width: calc(100% - 120px);
+  max-width: 1500px;
+
+  margin: 0 auto;
+
+  display: flex;
+  align-items: flex-start;
+
+  gap: 24px;
+
+  padding-top: 34px;
+
+  position: relative;
+  z-index: 3;
+}
+
+
+/* ============================================================
+   BACK BUTTON
+   ============================================================ */
+
+.profile-back-button {
+  width: 84px;
+  height: 84px;
+
+  flex-shrink: 0;
+
+  border-radius: 17px;
+
+  border: 1px solid rgba(255, 255, 255, 0.28);
+
+  background:
+    rgba(255, 255, 255, 0.08);
+
+  color: white;
+
+  font-size: 30px;
+  font-weight: 300;
+
+  cursor: pointer;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+.profile-back-button:hover {
+  background: rgba(255, 255, 255, 0.18);
+
+  transform: translateX(-3px);
+}
+
+
+/* ============================================================
+   HEADER TEXT
+   ============================================================ */
+
+.profile-heading {
+  padding-top: 3px;
+}
+
+.profile-eyebrow {
+  display: block;
+
+  margin-bottom: 7px;
+
+  font-size: 13px;
+  font-weight: 800;
+
+  letter-spacing: 4px;
+
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.profile-heading h1 {
+  margin: 0;
+
+  font-size: 42px;
+  line-height: 1.05;
+
+  font-weight: 800;
+
+  letter-spacing: -1.5px;
+
+  color: #ffffff;
+}
+
+.profile-heading p {
+  margin: 10px 0 0;
+
+  font-size: 16px;
+
+  color: rgba(255, 255, 255, 0.88);
+
+  font-weight: 400;
+}
+
+
+/* ============================================================
+   MAIN CONTENT
+   ============================================================ */
+
+.profile-content {
+  width: calc(100% - 120px);
+  max-width: 1500px;
+
+  margin: -55px auto 0;
+
+  position: relative;
+  z-index: 5;
+
+  padding-bottom: 55px;
+}
+
+
+/* ============================================================
+   STUDENT SUMMARY CARD
+   ============================================================ */
+
+.student-summary-card {
+  width: 100%;
+
+  min-height: 190px;
+
+  border-radius: 28px;
+
+  background:
+    rgba(255, 255, 255, 0.94);
+
+  border: 1px solid rgba(13, 147, 142, 0.12);
+
+  box-shadow:
+    0 18px 45px rgba(20, 90, 96, 0.12);
+
+  position: relative;
+
+  overflow: hidden;
+}
+
+
+/* subtle card pattern */
+
+.student-summary-card::before {
+  content: "";
+
+  position: absolute;
+
+  width: 360px;
+  height: 360px;
+
+  right: -130px;
+  bottom: -250px;
+
+  border: 1px solid rgba(12, 165, 159, 0.16);
+
+  border-radius: 50%;
+}
+
+.student-summary-card::after {
+  content: "";
+
+  position: absolute;
+
+  width: 230px;
+  height: 230px;
+
+  right: -40px;
+  bottom: -170px;
+
+  border: 1px solid rgba(12, 165, 159, 0.13);
+
+  border-radius: 50%;
+}
+
+
+.student-summary-inner {
+  min-height: 190px;
+
+  padding: 25px 42px;
+
+  display: flex;
+  align-items: center;
+
+  gap: 30px;
+
+  position: relative;
+  z-index: 2;
+}
+
+
+/* ============================================================
+   AVATAR
+   ============================================================ */
+
+.student-avatar-wrapper {
+  width: 135px;
+  height: 135px;
+
+  position: relative;
+
+  flex-shrink: 0;
+}
+
+.student-avatar {
+  width: 135px;
+  height: 135px;
+
+  border-radius: 50%;
+
+  border: 6px solid white;
+
+  background:
+    linear-gradient(
+      145deg,
+      #d5f5f2,
+      #a9e8e3
+    );
+
+  box-shadow:
+    0 8px 25px rgba(15, 122, 119, 0.15);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  overflow: hidden;
+}
+
+.student-avatar span {
+  font-size: 58px;
+
+  font-weight: 800;
+
+  color: #079c96;
+}
+
+.student-avatar img {
+  width: 100%;
+  height: 100%;
+
+  object-fit: cover;
+}
+
+
+/* ============================================================
+   CAMERA BUTTON
+   ============================================================ */
+
+.profile-camera-button {
+  position: absolute;
+
+  right: -5px;
+  bottom: 4px;
+
+  width: 45px;
+  height: 45px;
+
+  border-radius: 50%;
+
+  border: 4px solid white;
+
+  background: #079e99;
+
+  color: white;
+
+  font-size: 18px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  cursor: pointer;
+
+  box-shadow:
+    0 5px 14px rgba(7, 126, 122, 0.25);
+
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease;
+}
+
+.profile-camera-button:hover {
+  background: #087d79;
+
+  transform: scale(1.08);
+}
+
+.profile-file-input {
+  display: none;
+}
+
+
+/* ============================================================
+   STUDENT SUMMARY INFORMATION
+   ============================================================ */
+
+.student-summary-information {
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.student-summary-information h2 {
+  margin: 0;
+
+  font-size: 34px;
+  line-height: 1.1;
+
+  color: #164f57;
+
+  font-weight: 800;
+
+  letter-spacing: -0.7px;
+}
+
+.student-summary-meta {
+  display: flex;
+  align-items: center;
+
+  flex-wrap: wrap;
+
+  gap: 11px;
+
+  margin-top: 8px;
+
+  color: #658d94;
+
+  font-size: 17px;
+
+  font-weight: 500;
+}
+
+.meta-dot {
+  color: #0b9d97;
+
+  font-size: 20px;
+
+  font-weight: 800;
+}
+
+
+/* ============================================================
+   STATUS
+   ============================================================ */
+
+.student-status {
+  margin-top: 13px;
+
+  display: inline-flex;
+  align-items: center;
+
+  gap: 9px;
+
+  padding: 7px 16px;
+
+  border-radius: 999px;
+
+  background: #eaf9ef;
+
+  border: 1px solid #c8ecd5;
+
+  color: #198a43;
+
+  font-size: 14px;
+
+  font-weight: 700;
+}
+
+.status-dot {
+  width: 9px;
+  height: 9px;
+
+  border-radius: 50%;
+
+  background: #20a958;
+}
+
+
+/* ============================================================
+   DETAILS SECTION
+   ============================================================ */
+
+.details-section {
+  margin-top: 32px;
+}
+
+.details-heading {
+  margin-bottom: 20px;
+}
+
+.details-heading > span {
+  display: block;
+
+  margin-bottom: 5px;
+
+  color: #078d88;
+
+  font-size: 14px;
+
+  font-weight: 800;
+
+  letter-spacing: 4px;
+}
+
+.details-heading h2 {
+  margin: 0;
+
+  font-size: 31px;
+
+  color: #174d55;
+
+  font-weight: 800;
+
+  letter-spacing: -0.8px;
+}
+
+
+/* small teal underline */
+
+.details-heading h2::after {
+  content: "";
+
+  display: block;
+
+  width: 58px;
+  height: 5px;
+
+  margin-top: 10px;
+
+  border-radius: 10px;
+
+  background: #0aa7a0;
+}
+
+
+/* ============================================================
+   INFORMATION GRID
+   ============================================================ */
+
+.profile-details-grid {
+  display: grid;
+
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr));
+
+  gap: 18px;
+}
+
+
+/* ============================================================
+   INFORMATION CARD
+   ============================================================ */
+
+.profile-info-card {
+  min-height: 112px;
+
+  padding: 21px 24px;
+
+  border-radius: 20px;
+
+  background:
+    rgba(255, 255, 255, 0.96);
+
+  border: 1px solid rgba(9, 159, 153, 0.10);
+
+  box-shadow:
+    0 9px 25px rgba(28, 91, 96, 0.08);
+
+  display: flex;
+  align-items: center;
+
+  gap: 18px;
+
+  position: relative;
+
+  overflow: hidden;
+
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.profile-info-card::after {
+  content: "";
+
+  position: absolute;
+
+  width: 120px;
+  height: 120px;
+
+  right: -60px;
+  bottom: -75px;
+
+  border: 1px solid rgba(8, 161, 155, 0.13);
+
+  border-radius: 50%;
+}
+
+.profile-info-card:hover {
+  transform: translateY(-3px);
+
+  border-color: rgba(8, 161, 155, 0.24);
+
+  box-shadow:
+    0 13px 30px rgba(28, 91, 96, 0.12);
+}
+
+
+/* ============================================================
+   INFORMATION ICON
+   ============================================================ */
+
+.profile-info-icon {
+  width: 60px;
+  height: 60px;
+
+  flex-shrink: 0;
+
+  border-radius: 15px;
+
+  background:
+    #e3f7f5;
+
+  color: #08a39d;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  font-size: 25px;
+
+  position: relative;
+  z-index: 2;
+}
+
+.profile-info-icon span {
+  line-height: 1;
+}
+
+
+/* ============================================================
+   INFORMATION TEXT
+   ============================================================ */
+
+.profile-info-content {
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+
+  position: relative;
+  z-index: 2;
+}
+
+.profile-info-label {
+  font-size: 13px;
+
+  font-weight: 800;
+
+  letter-spacing: 1.5px;
+
+  color: #719098;
+
+  margin-bottom: 7px;
+}
+
+.profile-info-content strong {
+  font-size: 17px;
+
+  line-height: 1.3;
+
+  font-weight: 700;
+
+  color: #174f57;
+
+  word-break: break-word;
+}
+
+
+/* ============================================================
+   BACKGROUND SHAPES
+   ============================================================ */
+
+.profile-background-shape {
+  position: fixed;
+
+  pointer-events: none;
+
+  z-index: 0;
+
+  border-radius: 50%;
+}
+
+
+/* large left circle */
+
+.shape-one {
+  width: 500px;
+  height: 500px;
+
+  left: -280px;
+  top: 420px;
+
+  border: 1px solid rgba(8, 160, 155, 0.14);
+
+  background:
+    rgba(116, 224, 219, 0.05);
+}
+
+
+/* right circle */
+
+.shape-two {
+  width: 380px;
+  height: 380px;
+
+  right: -210px;
+  top: 460px;
+
+  border: 1px solid rgba(8, 160, 155, 0.12);
+}
+
+
+/* bottom circle */
+
+.shape-three {
+  width: 260px;
+  height: 260px;
+
+  right: 15%;
+  bottom: -190px;
+
+  border: 1px solid rgba(8, 160, 155, 0.08);
+
+  background:
+    rgba(117, 223, 218, 0.05);
+}
+
+
+/* ============================================================
+   DOT PATTERN
+   ============================================================ */
+
+.profile-dot-pattern {
+  position: fixed;
+
+  width: 90px;
+  height: 90px;
+
+  pointer-events: none;
+
+  z-index: 1;
+
+  opacity: 0.55;
+
+  background-image:
+    radial-gradient(
+      circle,
+      rgba(8, 166, 160, 0.35) 2px,
+      transparent 2.5px
+    );
+
+  background-size: 18px 18px;
+}
+
+.dots-top {
+  right: 35px;
+  top: 345px;
+}
+
+.dots-bottom {
+  left: 35px;
+  bottom: 30px;
+}
+
+
+/* ============================================================
+   LOADING
+   ============================================================ */
+
+.profile-loading-card {
+  min-height: 220px;
+
+  border-radius: 25px;
+
+  background: white;
+
+  display: flex;
+  flex-direction: column;
+
+  align-items: center;
+  justify-content: center;
+
+  box-shadow:
+    0 15px 40px rgba(20, 90, 96, 0.10);
+}
+
+.profile-spinner {
+  width: 38px;
+  height: 38px;
+
+  border-radius: 50%;
+
+  border: 4px solid #d5eeee;
+  border-top-color: #079d97;
+
+  animation: profileSpin 0.8s linear infinite;
+}
+
+.profile-loading-card p {
+  margin-top: 14px;
+
+  color: #658c93;
+
+  font-size: 15px;
+}
+
+@keyframes profileSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+
+/* ============================================================
+   ERROR
+   ============================================================ */
+
+.profile-error-card {
+  min-height: 250px;
+
+  border-radius: 25px;
+
+  background: white;
+
+  box-shadow:
+    0 15px 40px rgba(20, 90, 96, 0.10);
+
+  display: flex;
+  flex-direction: column;
+
+  align-items: center;
+  justify-content: center;
+
+  text-align: center;
+
+  padding: 30px;
+}
+
+.profile-error-icon {
+  width: 50px;
+  height: 50px;
+
+  border-radius: 50%;
+
+  background: #fff0f0;
+
+  color: #d95353;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  font-size: 25px;
+  font-weight: 800;
+}
+
+.profile-error-card h2 {
+  margin: 14px 0 5px;
+
+  font-size: 22px;
+
+  color: #174d55;
+}
+
+.profile-error-card p {
+  margin: 0;
+
+  color: #78939a;
+
+  font-size: 15px;
+}
+
+.profile-retry-button {
+  margin-top: 18px;
+
+  border: none;
+
+  border-radius: 10px;
+
+  padding: 10px 22px;
+
+  background: #078f89;
+
+  color: white;
+
+  font-size: 14px;
+
+  font-weight: 700;
+
+  cursor: pointer;
+}
+
+.profile-retry-button:hover {
+  background: #067a75;
+}
+
+
+/* ============================================================
+   RESPONSIVE - TABLET
+   ============================================================ */
+
+@media (max-width: 1100px) {
+
+  .profile-header {
+    height: 280px;
+  }
+
+  .profile-header-inner {
+    width: calc(100% - 60px);
+  }
+
+  .profile-content {
+    width: calc(100% - 60px);
+  }
+
+  .profile-heading h1 {
+    font-size: 50px;
+  }
+
+  .profile-details-grid {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+  .student-summary-information h2 {
+    font-size: 30px;
+  }
+}
+
+
+/* ============================================================
+   RESPONSIVE - MOBILE
+   ============================================================ */
+
+@media (max-width: 700px) {
+
+  .profile-header {
+    height: 260px;
+  }
+
+  .profile-header-inner {
+    width: calc(100% - 30px);
+
+    gap: 15px;
+
+    padding-top: 30px;
+  }
+
+  .profile-back-button {
+    width: 52px;
+    height: 52px;
+
+    border-radius: 15px;
+
+    font-size: 28px;
+  }
+
+  .profile-eyebrow {
+    font-size: 11px;
+    letter-spacing: 3px;
+  }
+
+  .profile-heading h1 {
+    font-size: 38px;
+
+    letter-spacing: -1px;
+  }
+
+  .profile-heading p {
+    font-size: 15px;
+  }
+
+  .profile-content {
+    width: calc(100% - 30px);
+
+    margin-top: -35px;
+
+    padding-bottom: 30px;
+  }
+
+  .student-summary-card {
+    border-radius: 22px;
+  }
+
+  .student-summary-inner {
+    min-height: auto;
+
+    padding: 25px;
+
+    flex-direction: column;
+
+    align-items: center;
+
+    text-align: center;
+
+    gap: 16px;
+  }
+
+  .student-summary-information {
+    align-items: center;
+  }
+
+  .student-summary-information h2 {
+    font-size: 26px;
+  }
+
+  .student-summary-meta {
+    justify-content: center;
+
+    font-size: 14px;
+  }
+
+  .student-status {
+    margin-top: 10px;
+  }
+
+  .details-section {
+    margin-top: 25px;
+  }
+
+  .details-heading h2 {
+    font-size: 26px;
+  }
+
+  .profile-details-grid {
+    grid-template-columns: 1fr;
+
+    gap: 13px;
+  }
+
+  .profile-info-card {
+    min-height: 100px;
+
+    padding: 18px;
+  }
+
+  .profile-info-icon {
+    width: 52px;
+    height: 52px;
+
+    border-radius: 13px;
+
+    font-size: 21px;
+  }
+
+  .profile-info-label {
+    font-size: 11px;
+  }
+
+  .profile-info-content strong {
+    font-size: 15px;
+  }
+
+  .dots-top {
+    display: none;
+  }
+}

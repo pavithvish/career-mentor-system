@@ -1,0 +1,1527 @@
+/* ============================================================
+   SETTINGS PAGE
+   ============================================================ */
+
+.settings-page {
+
+  min-height: 100vh;
+
+  width: 100%;
+
+  position: relative;
+
+  overflow-x: hidden;
+
+  padding: 34px 4vw 50px;
+
+  box-sizing: border-box;
+
+  background:
+    linear-gradient(
+      135deg,
+      #006b68 0%,
+      #008c88 42%,
+      #16aaa5 72%,
+      #64d6cd 100%
+    );
+
+  font-family:
+    Inter,
+    "Segoe UI",
+    Arial,
+    sans-serif;
+
+  color: #0b3445;
+
+}
+
+
+/* ============================================================
+   DECORATIVE BACKGROUND
+   ============================================================ */
+
+.settings-page::before {
+
+  content: "";
+
+  position: absolute;
+
+  width: 700px;
+  height: 700px;
+
+  right: -300px;
+  top: -360px;
+
+  border-radius: 50%;
+
+  border: 1px solid rgba(255,255,255,0.25);
+
+  box-shadow:
+    0 0 0 80px rgba(255,255,255,0.035),
+    0 0 0 160px rgba(255,255,255,0.025);
+
+  pointer-events: none;
+
+}
+
+
+.settings-page::after {
+
+  content: "";
+
+  position: absolute;
+
+  width: 500px;
+  height: 500px;
+
+  left: -300px;
+  bottom: -280px;
+
+  border-radius: 50%;
+
+  border: 1px solid rgba(255,255,255,0.23);
+
+  pointer-events: none;
+
+}
+
+
+/* ============================================================
+   BACKGROUND CIRCLES
+   ============================================================ */
+
+.settings-bg-circle {
+
+  position: absolute;
+
+  border-radius: 50%;
+
+  pointer-events: none;
+
+  background: rgba(255,255,255,0.07);
+
+}
+
+
+.settings-bg-circle-one {
+
+  width: 130px;
+  height: 130px;
+
+  left: -65px;
+  top: 220px;
+
+  animation:
+    settingsFloat 7s ease-in-out infinite;
+
+}
+
+
+.settings-bg-circle-two {
+
+  width: 75px;
+  height: 75px;
+
+  right: 70px;
+  bottom: 140px;
+
+  background: rgba(255,255,255,0.08);
+
+  animation:
+    settingsFloat 9s ease-in-out infinite reverse;
+
+}
+
+
+.settings-bg-circle-three {
+
+  width: 32px;
+  height: 32px;
+
+  right: 150px;
+  top: 90px;
+
+  background: rgba(255,255,255,0.16);
+
+  animation:
+    settingsPulse 4s ease-in-out infinite;
+
+}
+
+
+/* ============================================================
+   DOT PATTERNS
+   ============================================================ */
+
+.settings-dots {
+
+  position: absolute;
+
+  width: 85px;
+  height: 115px;
+
+  opacity: 0.4;
+
+  background-image:
+    radial-gradient(
+      rgba(255,255,255,0.75) 2px,
+      transparent 2px
+    );
+
+  background-size: 15px 15px;
+
+  pointer-events: none;
+
+}
+
+
+.settings-dots-left {
+
+  left: 4px;
+  top: 250px;
+
+}
+
+
+.settings-dots-right {
+
+  right: 5px;
+  bottom: 170px;
+
+}
+
+
+/* ============================================================
+   HEADER
+   ============================================================ */
+
+.settings-header {
+
+  position: relative;
+
+  z-index: 2;
+
+  max-width: 1450px;
+
+  margin: 0 auto 28px;
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 28px;
+
+}
+
+
+.settings-back-button {
+
+  width: 58px;
+  height: 58px;
+
+  flex-shrink: 0;
+
+  border: 1px solid rgba(255,255,255,0.5);
+
+  border-radius: 15px;
+
+  background: rgba(255,255,255,0.9);
+
+  color: #007f7b;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  cursor: pointer;
+
+  box-shadow:
+    0 10px 25px rgba(0,65,70,0.16);
+
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    background 0.25s ease;
+
+}
+
+
+.settings-back-button:hover {
+
+  transform:
+    translateX(-4px);
+
+  background: white;
+
+  box-shadow:
+    0 14px 30px rgba(0,65,70,0.24);
+
+}
+
+
+.settings-title-area {
+
+  color: white;
+
+}
+
+
+.settings-small-label {
+
+  font-size: 12px;
+
+  font-weight: 700;
+
+  letter-spacing: 7px;
+
+  margin-bottom: 4px;
+
+  opacity: 0.85;
+
+}
+
+
+.settings-title-area h1 {
+
+  margin: 0;
+
+  font-size: clamp(34px, 4vw, 52px);
+
+  line-height: 1.08;
+
+  font-weight: 800;
+
+  letter-spacing: -1.5px;
+
+}
+
+
+.settings-title-area p {
+
+  margin: 8px 0 0;
+
+  font-size: 17px;
+
+  opacity: 0.9;
+
+  letter-spacing: 0.2px;
+
+}
+
+
+/* ============================================================
+   MAIN CONTENT
+   ============================================================ */
+
+.settings-content {
+
+  position: relative;
+
+  z-index: 2;
+
+  max-width: 1325px;
+
+  margin: 0 auto;
+
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 20px;
+
+}
+
+
+/* ============================================================
+   CARDS
+   ============================================================ */
+
+.settings-card {
+
+  position: relative;
+
+  background:
+    linear-gradient(
+      135deg,
+      rgba(255,255,255,0.98),
+      rgba(247,253,253,0.96)
+    );
+
+  border: 1px solid rgba(255,255,255,0.75);
+
+  border-radius: 22px;
+
+  padding: 28px 30px;
+
+  box-sizing: border-box;
+
+  box-shadow:
+    0 15px 35px rgba(0,61,69,0.13),
+    0 2px 8px rgba(0,61,69,0.05);
+
+  overflow: hidden;
+
+  animation:
+    settingsCardIn 0.6s ease both;
+
+  transition:
+    transform 0.3s ease,
+    box-shadow 0.3s ease;
+
+}
+
+
+.settings-card:hover {
+
+  transform:
+    translateY(-2px);
+
+  box-shadow:
+    0 20px 42px rgba(0,61,69,0.17),
+    0 3px 10px rgba(0,61,69,0.06);
+
+}
+
+
+.personal-card {
+  animation-delay: 0.05s;
+}
+
+
+.email-card {
+  animation-delay: 0.12s;
+}
+
+
+.security-card {
+  animation-delay: 0.19s;
+}
+
+
+/* ============================================================
+   CARD DECORATION
+   ============================================================ */
+
+.settings-card::after {
+
+  content: "";
+
+  position: absolute;
+
+  width: 150px;
+  height: 150px;
+
+  right: -70px;
+  top: -80px;
+
+  border-radius: 50%;
+
+  background:
+    rgba(22,170,165,0.08);
+
+  pointer-events: none;
+
+}
+
+
+.settings-card::before {
+
+  content: "";
+
+  position: absolute;
+
+  width: 42px;
+  height: 3px;
+
+  right: 38px;
+  top: 35px;
+
+  border-radius: 10px;
+
+  background:
+    #0ca9a3;
+
+  opacity: 0.8;
+
+}
+
+
+/* ============================================================
+   CARD HEADER
+   ============================================================ */
+
+.settings-card-header {
+
+  position: relative;
+
+  z-index: 1;
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 17px;
+
+  margin-bottom: 25px;
+
+}
+
+
+.settings-card-icon {
+
+  width: 58px;
+  height: 58px;
+
+  flex-shrink: 0;
+
+  border-radius: 15px;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  color: #008d89;
+
+  background:
+    linear-gradient(
+      135deg,
+      #e0f8f6,
+      #c5efed
+    );
+
+  box-shadow:
+    inset 0 0 0 1px rgba(0,145,140,0.08);
+
+}
+
+
+.security-icon {
+
+  color: #007d79;
+
+}
+
+
+.settings-card-header h2 {
+
+  margin: 0 0 3px;
+
+  color: #102f43;
+
+  font-size: 23px;
+
+  font-weight: 750;
+
+}
+
+
+.settings-card-header p {
+
+  margin: 0;
+
+  color: #66849a;
+
+  font-size: 14px;
+
+}
+
+
+/* ============================================================
+   FORM GRID
+   ============================================================ */
+
+.settings-form-grid {
+
+  display: grid;
+
+  grid-template-columns:
+    1fr 1fr;
+
+  gap: 28px;
+
+}
+
+
+.settings-field-group {
+
+  min-width: 0;
+
+}
+
+
+.settings-field-group label {
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 8px;
+
+  margin-bottom: 8px;
+
+  color: #234a61;
+
+  font-size: 14px;
+
+  font-weight: 700;
+
+}
+
+
+.settings-field-group label svg {
+
+  color: #008f8a;
+
+}
+
+
+/* ============================================================
+   INPUT ROW
+   ============================================================ */
+
+.settings-input-row {
+
+  display: flex;
+
+  gap: 10px;
+
+}
+
+
+.settings-input-row input,
+.settings-input-row select {
+
+  min-width: 0;
+
+  flex: 1;
+
+}
+
+
+/* ============================================================
+   INPUTS
+   ============================================================ */
+
+.settings-card input,
+.settings-card select {
+
+  width: 100%;
+
+  height: 53px;
+
+  box-sizing: border-box;
+
+  border-radius: 13px;
+
+  border: 1px solid #d5e2e9;
+
+  background:
+    rgba(255,255,255,0.88);
+
+  padding: 0 15px;
+
+  outline: none;
+
+  color: #16394c;
+
+  font-family: inherit;
+
+  font-size: 15px;
+
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    background 0.25s ease;
+
+}
+
+
+.settings-card input::placeholder {
+
+  color: #9bb0bf;
+
+}
+
+
+.settings-card input:focus,
+.settings-card select:focus {
+
+  border-color: #11aaa4;
+
+  background: white;
+
+  box-shadow:
+    0 0 0 4px rgba(17,170,164,0.10);
+
+}
+
+
+/* ============================================================
+   SELECT
+   ============================================================ */
+
+.settings-card select {
+
+  cursor: pointer;
+
+}
+
+
+/* ============================================================
+   PRIMARY BUTTON
+   ============================================================ */
+
+.settings-primary-button {
+
+  height: 53px;
+
+  min-width: 105px;
+
+  border: none;
+
+  border-radius: 13px;
+
+  padding: 0 22px;
+
+  display: inline-flex;
+
+  align-items: center;
+  justify-content: center;
+
+  gap: 8px;
+
+  background:
+    linear-gradient(
+      135deg,
+      #009b96,
+      #00807c
+    );
+
+  color: white;
+
+  font-family: inherit;
+
+  font-size: 14px;
+
+  font-weight: 750;
+
+  cursor: pointer;
+
+  box-shadow:
+    0 7px 16px rgba(0,128,124,0.20);
+
+  transition:
+    transform 0.22s ease,
+    box-shadow 0.22s ease,
+    filter 0.22s ease;
+
+}
+
+
+.settings-primary-button:hover:not(:disabled) {
+
+  transform:
+    translateY(-2px);
+
+  box-shadow:
+    0 11px 23px rgba(0,128,124,0.27);
+
+  filter:
+    brightness(1.05);
+
+}
+
+
+.settings-primary-button:active:not(:disabled) {
+
+  transform:
+    translateY(0);
+
+}
+
+
+.settings-primary-button:disabled {
+
+  opacity: 0.65;
+
+  cursor: not-allowed;
+
+}
+
+
+/* ============================================================
+   CURRENT EMAIL
+   ============================================================ */
+
+.current-email-box {
+
+  display: flex;
+
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 20px;
+
+  padding: 14px 16px;
+
+  margin-bottom: 20px;
+
+  border-radius: 14px;
+
+  background:
+    linear-gradient(
+      90deg,
+      #effafa,
+      #e7f8f7
+    );
+
+  border: 1px solid #dcefed;
+
+}
+
+
+.current-email-left {
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 13px;
+
+  min-width: 0;
+
+}
+
+
+.email-mini-icon {
+
+  width: 40px;
+  height: 40px;
+
+  flex-shrink: 0;
+
+  border-radius: 11px;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  color: #008d89;
+
+  background:
+    #d9f4f2;
+
+}
+
+
+.current-email-left > div:last-child {
+
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 2px;
+
+  min-width: 0;
+
+}
+
+
+.current-email-left span {
+
+  font-size: 12px;
+
+  color: #68889b;
+
+  font-weight: 600;
+
+}
+
+
+.current-email-left strong {
+
+  color: #15384c;
+
+  font-size: 15px;
+
+  overflow-wrap: anywhere;
+
+}
+
+
+.verified-badge {
+
+  flex-shrink: 0;
+
+  display: inline-flex;
+
+  align-items: center;
+
+  gap: 6px;
+
+  padding: 8px 13px;
+
+  border-radius: 999px;
+
+  background:
+    #dff7eb;
+
+  color: #12844b;
+
+  font-size: 13px;
+
+  font-weight: 750;
+
+}
+
+
+/* ============================================================
+   EMAIL INPUT
+   ============================================================ */
+
+.email-action-row {
+
+  display: flex;
+
+  gap: 12px;
+
+}
+
+
+.email-action-row input {
+
+  flex: 1;
+
+}
+
+
+.email-button {
+
+  min-width: 145px;
+
+}
+
+
+/* ============================================================
+   OTP SECTION
+   ============================================================ */
+
+.otp-section {
+
+  margin-top: 20px;
+
+  padding: 18px;
+
+  border-radius: 15px;
+
+  background:
+    linear-gradient(
+      135deg,
+      #f0fbfa,
+      #e5f7f5
+    );
+
+  border: 1px solid #cdecea;
+
+  animation:
+    otpSlideIn 0.35s ease both;
+
+}
+
+
+.otp-message {
+
+  display: flex;
+
+  align-items: flex-start;
+
+  gap: 11px;
+
+  margin-bottom: 14px;
+
+  color: #008c87;
+
+}
+
+
+.otp-message > div {
+
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 3px;
+
+}
+
+
+.otp-message strong {
+
+  color: #163e52;
+
+  font-size: 14px;
+
+}
+
+
+.otp-message span {
+
+  color: #6b8797;
+
+  font-size: 13px;
+
+}
+
+
+.otp-message b {
+
+  color: #008b86;
+
+}
+
+
+.otp-action-row {
+
+  display: flex;
+
+  gap: 10px;
+
+}
+
+
+.otp-action-row input {
+
+  max-width: 250px;
+
+  letter-spacing: 4px;
+
+  font-weight: 700;
+
+}
+
+
+/* ============================================================
+   PASSWORD
+   ============================================================ */
+
+.password-grid {
+
+  display: grid;
+
+  grid-template-columns:
+    1fr 1fr;
+
+  gap: 23px 28px;
+
+}
+
+
+.password-input-wrapper {
+
+  position: relative;
+
+}
+
+
+.password-input-wrapper input {
+
+  padding-right: 48px;
+
+}
+
+
+.password-input-wrapper button {
+
+  position: absolute;
+
+  right: 13px;
+  top: 50%;
+
+  transform:
+    translateY(-50%);
+
+  width: 30px;
+  height: 30px;
+
+  padding: 0;
+
+  border: none;
+
+  background: transparent;
+
+  color: #7d97a7;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  cursor: pointer;
+
+  border-radius: 7px;
+
+}
+
+
+.password-input-wrapper button:hover {
+
+  color: #008e89;
+
+  background:
+    rgba(0,145,140,0.08);
+
+}
+
+
+/* ============================================================
+   PASSWORD BUTTON
+   ============================================================ */
+
+.password-button-container {
+
+  display: flex;
+
+  align-items: flex-end;
+
+  justify-content: flex-end;
+
+}
+
+
+.change-password-button {
+
+  min-width: 230px;
+
+}
+
+
+/* ============================================================
+   SPINNER
+   ============================================================ */
+
+.button-spinner {
+
+  width: 14px;
+  height: 14px;
+
+  border: 2px solid rgba(255,255,255,0.4);
+
+  border-top-color: white;
+
+  border-radius: 50%;
+
+  animation:
+    settingsSpin 0.7s linear infinite;
+
+}
+
+
+/* ============================================================
+   LOADING
+   ============================================================ */
+
+.settings-loading {
+
+  min-height: 100vh;
+
+  display: flex;
+
+  flex-direction: column;
+
+  align-items: center;
+  justify-content: center;
+
+  background:
+    linear-gradient(
+      135deg,
+      #006b68,
+      #0a9e99,
+      #4fc9c0
+    );
+
+  color: white;
+
+}
+
+
+.settings-loader {
+
+  width: 45px;
+  height: 45px;
+
+  border: 4px solid rgba(255,255,255,0.3);
+
+  border-top-color: white;
+
+  border-radius: 50%;
+
+  animation:
+    settingsSpin 0.8s linear infinite;
+
+  margin-bottom: 15px;
+
+}
+
+
+.settings-loading p {
+
+  margin: 0;
+
+  font-size: 14px;
+
+  opacity: 0.9;
+
+}
+
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+
+.settings-footer {
+
+  position: relative;
+
+  z-index: 2;
+
+  max-width: 1325px;
+
+  margin: 20px auto 0;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  gap: 7px;
+
+  color: rgba(255,255,255,0.85);
+
+  font-size: 12px;
+
+}
+
+
+/* ============================================================
+   ANIMATIONS
+   ============================================================ */
+
+@keyframes settingsCardIn {
+
+  from {
+
+    opacity: 0;
+
+    transform:
+      translateY(20px);
+
+  }
+
+  to {
+
+    opacity: 1;
+
+    transform:
+      translateY(0);
+
+  }
+
+}
+
+
+@keyframes otpSlideIn {
+
+  from {
+
+    opacity: 0;
+
+    transform:
+      translateY(-8px);
+
+  }
+
+  to {
+
+    opacity: 1;
+
+    transform:
+      translateY(0);
+
+  }
+
+}
+
+
+@keyframes settingsFloat {
+
+  0%,
+  100% {
+
+    transform:
+      translateY(0);
+
+  }
+
+  50% {
+
+    transform:
+      translateY(-15px);
+
+  }
+
+}
+
+
+@keyframes settingsPulse {
+
+  0%,
+  100% {
+
+    transform: scale(1);
+
+    opacity: 0.7;
+
+  }
+
+  50% {
+
+    transform: scale(1.18);
+
+    opacity: 1;
+
+  }
+
+}
+
+
+@keyframes settingsSpin {
+
+  to {
+
+    transform:
+      rotate(360deg);
+
+  }
+
+}
+
+
+/* ============================================================
+   TABLET
+   ============================================================ */
+
+@media (max-width: 900px) {
+
+  .settings-page {
+
+    padding:
+      28px 22px 40px;
+
+  }
+
+
+  .settings-form-grid,
+  .password-grid {
+
+    grid-template-columns: 1fr;
+
+    gap: 20px;
+
+  }
+
+
+  .password-button-container {
+
+    justify-content: flex-start;
+
+  }
+
+
+  .change-password-button {
+
+    width: 100%;
+
+  }
+
+}
+
+
+/* ============================================================
+   MOBILE
+   ============================================================ */
+
+@media (max-width: 600px) {
+
+  .settings-page {
+
+    padding:
+      22px 14px 35px;
+
+  }
+
+
+  .settings-header {
+
+    gap: 15px;
+
+    align-items: flex-start;
+
+  }
+
+
+  .settings-back-button {
+
+    width: 47px;
+    height: 47px;
+
+    border-radius: 12px;
+
+  }
+
+
+  .settings-small-label {
+
+    font-size: 9px;
+
+    letter-spacing: 4px;
+
+  }
+
+
+  .settings-title-area h1 {
+
+    font-size: 30px;
+
+    letter-spacing: -0.7px;
+
+  }
+
+
+  .settings-title-area p {
+
+    font-size: 13px;
+
+    line-height: 1.5;
+
+  }
+
+
+  .settings-card {
+
+    padding:
+      22px 18px;
+
+    border-radius: 18px;
+
+  }
+
+
+  .settings-card-header {
+
+    gap: 12px;
+
+    margin-bottom: 20px;
+
+  }
+
+
+  .settings-card-icon {
+
+    width: 48px;
+    height: 48px;
+
+    border-radius: 13px;
+
+  }
+
+
+  .settings-card-header h2 {
+
+    font-size: 19px;
+
+  }
+
+
+  .settings-card-header p {
+
+    font-size: 12px;
+
+    line-height: 1.4;
+
+  }
+
+
+  .settings-input-row,
+  .email-action-row,
+  .otp-action-row {
+
+    flex-direction: column;
+
+  }
+
+
+  .settings-input-row .settings-primary-button,
+  .email-button,
+  .otp-action-row .settings-primary-button {
+
+    width: 100%;
+
+  }
+
+
+  .current-email-box {
+
+    align-items: flex-start;
+
+    flex-direction: column;
+
+  }
+
+
+  .verified-badge {
+
+    align-self: flex-start;
+
+  }
+
+
+  .otp-action-row input {
+
+    max-width: none;
+
+  }
+
+
+  .password-button-container {
+
+    width: 100%;
+
+  }
+
+
+  .change-password-button {
+
+    width: 100%;
+
+  }
+
+
+  .settings-card::before {
+
+    display: none;
+
+  }
+
+
+  .settings-footer {
+
+    text-align: center;
+
+    line-height: 1.5;
+
+  }
+
+}

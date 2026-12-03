@@ -111,6 +111,11 @@ def get_result(db: Session, attempt_id: int):
         "careers": careers
     }
 
+
+# ============================================================
+# GET LATEST COMPLETED RESULT
+# ============================================================
+
 def get_latest_result(db: Session, student_id: int):
 
     latest_attempt = (
@@ -132,11 +137,24 @@ def get_latest_result(db: Session, student_id: int):
             detail="No completed assessment found."
         )
 
-    return get_result(
+    result = get_result(
         db,
         latest_attempt.attempt_id
     )
 
+    if result.get("message") == "Result not found":
+        return result
+
+    result["attempt_date"] = (
+        latest_attempt.attempt_date.isoformat()
+    )
+
+    return result
+
+
+# ============================================================
+# GET STUDENT RESULT BY ATTEMPT ID
+# ============================================================
 
 def get_student_result(
     db: Session,

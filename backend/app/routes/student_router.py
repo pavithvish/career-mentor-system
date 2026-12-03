@@ -4,6 +4,11 @@ from sqlalchemy.orm import Session
 from app.database.connection import get_db
 from app.models.student import Student
 
+from fastapi import Depends
+from app.auth.dependencies import get_current_student
+
+from app.services.student_service import StudentService
+
 router = APIRouter(
     prefix="/students",
     tags=["Students"]
@@ -13,6 +18,36 @@ router = APIRouter(
 # ============================================================
 # GET STUDENT BY ID
 # ============================================================
+@router.get("/me")
+def get_my_profile(
+    current_student = Depends(get_current_student)
+):
+    return {
+        "student_id": current_student.student_id,
+        "full_name": current_student.full_name,
+        "matric_no": current_student.matric_no,
+        "email": current_student.email,
+        "programme": current_student.programme,
+        "year_of_study": current_student.year_of_study,
+        "status": current_student.status
+    }
+
+
+# ============================================================
+# GET CURRENT STUDENT PROFILE COMPLETION
+# ============================================================
+
+@router.get("/profile-completion")
+def get_my_profile_completion(
+    db: Session = Depends(get_db),
+    current_student: Student = Depends(get_current_student)
+):
+
+    return StudentService.get_profile_completion(
+        db,
+        current_student
+    )
+
 
 @router.get("/{student_id}")
 def get_student(

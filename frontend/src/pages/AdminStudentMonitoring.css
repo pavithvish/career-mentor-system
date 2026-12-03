@@ -1,0 +1,751 @@
+
+.asm-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  color: #164b49;
+}
+
+.asm-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.asm-eyebrow {
+  color: #0b938e;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+.asm-header h2 {
+  margin: 8px 0;
+  font-size: 26px;
+  color: #123f3d;
+}
+
+.asm-header p,
+.asm-panel-heading p {
+  margin: 0;
+  color: #829a99;
+  font-size: 13px;
+}
+
+.asm-refresh {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 16px;
+  border: 1px solid #d7e9e7;
+  border-radius: 10px;
+  background: white;
+  color: #087d77;
+  cursor: pointer;
+}
+
+.asm-refresh:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.asm-spin {
+  animation: asm-rotate 1s linear infinite;
+}
+
+@keyframes asm-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.asm-alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 10px;
+  background: #fff0f0;
+  color: #b42318;
+  font-size: 13px;
+}
+
+.asm-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.asm-stat-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px;
+  background: white;
+  border: 1px solid #e2eeec;
+  border-radius: 13px;
+}
+
+.asm-stat-card span {
+  display: block;
+  margin-bottom: 7px;
+  color: #839a98;
+  font-size: 12px;
+}
+
+.asm-stat-card strong {
+  color: #164b49;
+  font-size: 24px;
+}
+
+.asm-stat-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  border-radius: 12px;
+}
+
+.asm-stat-icon.blue {
+  background: #eaf2ff;
+  color: #3976d5;
+}
+
+.asm-stat-icon.purple {
+  background: #f2edff;
+  color: #8060c9;
+}
+
+.asm-stat-icon.green {
+  background: #e8f7ef;
+  color: #259b62;
+}
+
+.asm-stat-icon.orange {
+  background: #fff3e8;
+  color: #d68b35;
+}
+
+.asm-panel {
+  padding: 22px;
+  border: 1px solid #e2eeec;
+  border-radius: 14px;
+  background: white;
+}
+
+.asm-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.asm-panel-heading h3 {
+  margin: 0 0 7px;
+  color: #164b49;
+  font-size: 17px;
+}
+
+.asm-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 500px;
+  margin-bottom: 18px;
+  padding: 11px 14px;
+  border: 1px solid #dce9e7;
+  border-radius: 9px;
+  color: #8ba2a0;
+}
+
+.asm-search input {
+  width: 100%;
+  border: none;
+  outline: none;
+  color: #164b49;
+  font-size: 13px;
+}
+
+.asm-table-wrap {
+  overflow-x: auto;
+}
+
+.asm-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.asm-table th {
+  padding: 14px 12px;
+  background: #f5f9f8;
+  color: #829b99;
+  font-size: 10px;
+  letter-spacing: 0.6px;
+  white-space: nowrap;
+}
+
+.asm-table td {
+  padding: 15px 12px;
+  border-bottom: 1px solid #edf2f1;
+  color: #607f7c;
+  font-size: 12px;
+}
+
+.asm-table td strong {
+  color: #164b49;
+}
+
+.asm-status {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.asm-status.active {
+  background: #e9f7ef;
+  color: #258653;
+}
+
+.asm-status.inactive {
+  background: #f1f4f4;
+  color: #7e9290;
+}
+
+.asm-no-data {
+  padding: 30px !important;
+  text-align: center;
+  color: #91a5a3 !important;
+}
+
+.asm-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 45px;
+  color: #829b99;
+  font-size: 13px;
+}
+
+.asm-footer {
+  padding-top: 15px;
+  color: #829b99;
+  font-size: 12px;
+}
+
+@media (max-width: 900px) {
+  .asm-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .asm-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .asm-stat-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .asm-panel {
+    padding: 15px;
+  }
+}
+/* CLICKABLE STUDENT NAME */
+
+.asm-student-link {
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: #087d77;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: left;
+    transition: color 0.2s ease;
+}
+
+.asm-student-link:hover {
+    color: #0b938e;
+    text-decoration: underline;
+}
+
+/* STUDENT HISTORY HEADER */
+
+.asm-history-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+/* BACK BUTTON */
+
+.asm-back-button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border: 1px solid #d7e9e7;
+    border-radius: 9px;
+    background: white;
+    color: #087d77;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.asm-back-button:hover {
+    background: #f0f9f8;
+    border-color: #087d77;
+    color: #075e5b;
+}
+
+.asm-back-button:active {
+    transform: scale(0.98);
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 768px) {
+    .asm-history-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .asm-back-button {
+        width: fit-content;
+    }
+}
+
+
+/* ==========================================
+   HISTORY BUTTON
+========================================== */
+
+.asm-history-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 9px 14px;
+    border: 1px solid #cce5e2;
+    border-radius: 8px;
+    background: #f0f9f8;
+    color: #087d77;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.asm-history-button:hover {
+    background: #087d77;
+    border-color: #087d77;
+    color: white;
+}
+
+.asm-history-button:active {
+    transform: scale(0.97);
+}
+
+/* ==========================================
+   STUDENT HISTORY PANEL
+========================================== */
+
+.asm-history-panel {
+    margin: 12px 0;
+    padding: 22px;
+    background: #f8fbfa;
+    border: 1px solid #e0eeeb;
+    border-radius: 12px;
+}
+
+.asm-history-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #e3eeec;
+}
+
+.asm-history-heading h4 {
+    margin: 0 0 7px;
+    color: #164b49;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.asm-history-heading p {
+    margin: 0;
+    color: #829a99;
+    font-size: 12px;
+}
+
+.asm-history-heading button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid #dceae8;
+    border-radius: 8px;
+    background: white;
+    color: #607f7c;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.asm-history-heading button:hover {
+    background: #fff0f0;
+    border-color: #f2c5c5;
+    color: #c03939;
+}
+
+/* ==========================================
+   HISTORY TABLE
+========================================== */
+
+.asm-history-panel .asm-table-wrap {
+    overflow-x: auto;
+    border: 1px solid #e5efed;
+    border-radius: 9px;
+    background: white;
+}
+
+.asm-history-panel .asm-table {
+    min-width: 600px;
+}
+
+.asm-history-panel .asm-table th {
+    padding: 14px 16px;
+    background: #eef6f4;
+    color: #658985;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.7px;
+}
+
+.asm-history-panel .asm-table td {
+    padding: 14px 16px;
+    background: white;
+    font-size: 12px;
+}
+
+.asm-history-panel .asm-table tbody tr:hover td {
+    background: #f8fbfa;
+}
+
+/* ==========================================
+   STATUS BADGES
+========================================== */
+
+.asm-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 75px;
+    padding: 7px 12px;
+    border-radius: 30px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.asm-status.active {
+    background: #e8f7ef;
+    color: #21945b;
+}
+
+.asm-status.inactive {
+    background: #f1f4f4;
+    color: #82918f;
+}
+
+/* ==========================================
+   DELETE BUTTON
+========================================== */
+
+.asm-delete-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border: 1px solid #f0d5d5;
+    border-radius: 7px;
+    background: #fff7f7;
+    color: #c34c4c;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.asm-delete-button:hover {
+    background: #c74747;
+    border-color: #c74747;
+    color: white;
+}
+
+/* ==========================================
+   PAGINATION
+========================================== */
+
+.asm-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid #edf2f1;
+    color: #829a99;
+    font-size: 12px;
+}
+
+.asm-pagination-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.asm-pagination-controls button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 8px 12px;
+    border: 1px solid #d7e9e7;
+    border-radius: 8px;
+    background: white;
+    color: #087d77;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.asm-pagination-controls button:hover:not(:disabled) {
+    background: #087d77;
+    border-color: #087d77;
+    color: white;
+}
+
+.asm-pagination-controls button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.asm-pagination-controls span {
+    color: #607f7c;
+    font-size: 12px;
+}
+
+/* ==========================================
+   ERROR ALERT CLOSE BUTTON
+========================================== */
+
+.asm-alert button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: auto;
+    padding: 5px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+/* ==========================================
+   DELETE CONFIRMATION MODAL
+========================================== */
+
+.asm-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(13, 48, 46, 0.48);
+    backdrop-filter: blur(4px);
+}
+
+.asm-delete-modal {
+    width: 100%;
+    max-width: 440px;
+    padding: 28px;
+    border: 1px solid #e5eeec;
+    border-radius: 16px;
+    background: white;
+    box-shadow: 0 20px 60px rgba(22, 75, 73, 0.16);
+    animation: asm-modal-in 0.2s ease;
+}
+
+@keyframes asm-modal-in {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.asm-delete-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    margin-bottom: 18px;
+    border-radius: 14px;
+    background: #fff0f0;
+    color: #d34e4e;
+}
+
+.asm-delete-modal h3 {
+    margin: 0 0 10px;
+    color: #164b49;
+    font-size: 19px;
+}
+
+.asm-delete-modal > p {
+    color: #829a99;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.asm-delete-details {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 20px 0;
+    padding: 16px;
+    border: 1px solid #e7efed;
+    border-radius: 10px;
+    background: #f8fbfa;
+}
+
+.asm-delete-details div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12px;
+}
+
+.asm-delete-details span {
+    color: #829a99;
+}
+
+.asm-delete-details strong {
+    color: #164b49;
+    text-align: right;
+}
+
+.asm-delete-modal .asm-delete-warning {
+    padding: 11px;
+    border-radius: 8px;
+    background: #fff6ed;
+    color: #b77932;
+    font-size: 12px;
+}
+
+.asm-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 22px;
+}
+
+.asm-cancel-button,
+.asm-confirm-delete-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 10px 15px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.asm-cancel-button {
+    border: 1px solid #dce9e7;
+    background: white;
+    color: #607f7c;
+}
+
+.asm-cancel-button:hover {
+    background: #f4f8f7;
+}
+
+.asm-confirm-delete-button {
+    border: 1px solid #c74747;
+    background: #c74747;
+    color: white;
+}
+
+.asm-confirm-delete-button:hover {
+    background: #a93232;
+}
+
+.asm-cancel-button:disabled,
+.asm-confirm-delete-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* ==========================================
+   RESPONSIVE HISTORY & MODAL
+========================================== */
+
+@media (max-width: 600px) {
+    .asm-history-panel {
+        padding: 14px;
+    }
+
+    .asm-history-heading {
+        align-items: flex-start;
+    }
+
+    .asm-pagination {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .asm-pagination-controls {
+        flex-wrap: wrap;
+    }
+
+    .asm-delete-modal {
+        padding: 22px;
+    }
+
+    .asm-modal-actions {
+        flex-direction: column-reverse;
+    }
+
+    .asm-modal-actions button {
+        width: 100%;
+    }
+}

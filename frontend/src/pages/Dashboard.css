@@ -1330,7 +1330,11 @@
 /* =========================================================
    MIDDLE GRID
 ========================================================= */
-
+@media (max-width: 800px) {
+  .dashboard-middle-grid {
+    grid-template-columns: 1fr;
+  }
+}
 .dashboard-middle-grid {
   display: grid;
 
@@ -2947,22 +2951,6 @@
 }
 
 
-/* =========================================================
-   MIDDLE GRID
-========================================================= */
-
-.dashboard-middle-grid {
-  display: grid;
-
-  grid-template-columns:
-    minmax(0, 1.42fr)
-    minmax(340px, 0.95fr);
-
-  gap: 19px;
-
-  margin-bottom: 19px;
-}
-
 
 /* =========================================================
    PANELS
@@ -3424,147 +3412,6 @@
 
 
 /* =========================================================
-   QUICK ACCESS
-========================================================= */
-
-.quick-access-section {
-  width: 100%;
-}
-
-.quick-access-heading {
-  display: flex;
-
-  align-items: center;
-
-  justify-content: space-between;
-
-  margin-bottom: 12px;
-}
-
-.quick-access-heading h2 {
-  margin: 0;
-
-  color:
-    #315653;
-
-  font-size: 15px;
-}
-
-.quick-access-heading span {
-  color:
-    #14877f;
-
-  font-size: 10px;
-
-  font-weight: 650;
-}
-
-.quick-access-grid {
-  display: grid;
-
-  grid-template-columns:
-    repeat(3, 1fr);
-
-  gap: 14px;
-}
-
-.quick-card {
-  min-height: 79px;
-
-  border:
-    1px solid
-    rgba(25, 112, 107, 0.10);
-
-  border-radius: 13px;
-
-  background:
-    rgba(255, 255, 255, 0.80);
-
-  display: flex;
-
-  align-items: center;
-
-  gap: 12px;
-
-  padding:
-    13px 15px;
-
-  text-align: left;
-
-  font-family: inherit;
-
-  cursor: pointer;
-
-  transition:
-    0.25s ease;
-}
-
-.quick-card:hover {
-  background:
-    white;
-
-  transform:
-    translateY(-3px);
-
-  box-shadow:
-    0 11px 27px
-    rgba(15, 91, 87, 0.08);
-
-  border-color:
-    rgba(25, 150, 143, 0.20);
-}
-
-.quick-card-icon {
-  width: 41px;
-  height: 41px;
-
-  flex-shrink: 0;
-
-  display: flex;
-
-  align-items: center;
-  justify-content: center;
-
-  border-radius: 11px;
-
-  color:
-    #16867f;
-
-  background:
-    #e3f5f2;
-}
-
-.quick-card div:nth-child(2) {
-  flex: 1;
-
-  display: flex;
-
-  flex-direction: column;
-
-  gap: 3px;
-}
-
-.quick-card strong {
-  color:
-    #315653;
-
-  font-size: 11px;
-}
-
-.quick-card span {
-  color:
-    #91a4a2;
-
-  font-size: 9px;
-}
-
-.quick-card > svg {
-  color:
-    #9aafad;
-}
-
-
-/* =========================================================
    LOADING
 ========================================================= */
 
@@ -3749,11 +3596,11 @@
   }
 
   .dashboard-middle-grid {
-    grid-template-columns:
-      1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
   }
 
-}
+
 
 
 /* =========================================================
@@ -4399,148 +4246,6 @@
     0 13px 27px
     rgba(22, 139, 132, 0.27);
 }
-
-
-/* =========================================================
-   QUICK ACCESS
-========================================================= */
-
-.quick-access-section {
-  width: 100%;
-}
-
-.quick-access-heading {
-  display: flex;
-
-  align-items: center;
-
-  justify-content: space-between;
-
-  margin-bottom: 12px;
-}
-
-.quick-access-heading h2 {
-  margin: 0;
-
-  color:
-    #315653;
-
-  font-size: 15px;
-}
-
-.quick-access-heading span {
-  color:
-    #14877f;
-
-  font-size: 10px;
-
-  font-weight: 650;
-}
-
-.quick-access-grid {
-  display: grid;
-
-  grid-template-columns:
-    repeat(3, 1fr);
-
-  gap: 14px;
-}
-
-.quick-card {
-  min-height: 79px;
-
-  border:
-    1px solid
-    rgba(25, 112, 107, 0.10);
-
-  border-radius: 13px;
-
-  background:
-    rgba(255, 255, 255, 0.80);
-
-  display: flex;
-
-  align-items: center;
-
-  gap: 12px;
-
-  padding:
-    13px 15px;
-
-  text-align: left;
-
-  font-family: inherit;
-
-  cursor: pointer;
-
-  transition:
-    0.25s ease;
-}
-
-.quick-card:hover {
-  background:
-    white;
-
-  transform:
-    translateY(-3px);
-
-  box-shadow:
-    0 11px 27px
-    rgba(15, 91, 87, 0.08);
-
-  border-color:
-    rgba(25, 150, 143, 0.20);
-}
-
-.quick-card-icon {
-  width: 41px;
-  height: 41px;
-
-  flex-shrink: 0;
-
-  display: flex;
-
-  align-items: center;
-  justify-content: center;
-
-  border-radius: 11px;
-
-  color:
-    #16867f;
-
-  background:
-    #e3f5f2;
-}
-
-.quick-card div:nth-child(2) {
-  flex: 1;
-
-  display: flex;
-
-  flex-direction: column;
-
-  gap: 3px;
-}
-
-.quick-card strong {
-  color:
-    #315653;
-
-  font-size: 11px;
-}
-
-.quick-card span {
-  color:
-    #91a4a2;
-
-  font-size: 9px;
-}
-
-.quick-card > svg {
-  color:
-    #9aafad;
-}
-
 
 /* =========================================================
    LOADING
@@ -5435,4 +5140,663 @@
 
   left: -35px !important;
   top: 5px !important;
+}
+
+/* Dashboard result values */
+.dashboard-stat-card .stat-value {
+  font-family: 'Poppins', sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  color: #087d77;
+  -webkit-text-fill-color: #087d77;
+  background: none;
+  letter-spacing: -0.4px;
+  line-height: 1.4;
+}
+
+/* Assessment Analytics */
+
+.assessment-analytics-stats {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  margin-top: 20px;
+  padding: 15px;
+  background: #f3f9f8;
+  border-radius: 12px;
+}
+
+.assessment-analytics-stats div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.assessment-analytics-stats span {
+  font-size: 12px;
+  color: #829b98;
+}
+
+.assessment-analytics-stats strong {
+  font-size: 20px;
+  font-weight: 800;
+  color: #087d77;
+}
+
+@media (max-width: 520px) {
+  .assessment-analytics-stats {
+    gap: 10px;
+    padding: 12px;
+  }
+}
+
+/* =========================================
+   INTERACTIVE ASSESSMENT ANALYTICS
+========================================= */
+
+.analytics-panel {
+  min-width: 0;
+}
+
+.analytics-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.analytics-summary-item {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 13px 10px;
+  background: #f2f8f7;
+  border-radius: 11px;
+}
+
+.analytics-summary-item span {
+  color: #829b98;
+  font-size: 11px;
+}
+
+.analytics-summary-item strong {
+  color: #087d77;
+  font-size: 21px;
+  font-weight: 800;
+}
+
+/* Chart */
+
+.analytics-chart-section {
+  margin-top: 25px;
+}
+
+.analytics-chart-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.analytics-chart-heading h3 {
+  margin: 0;
+  font-size: 14px;
+  color: #244c49;
+}
+
+.analytics-chart-heading span {
+  font-size: 11px;
+  color: #829b98;
+}
+
+.analytics-trend-badge {
+  padding: 6px 10px;
+  background: #e4f5f1;
+  color: #087d77 !important;
+  border-radius: 20px;
+  font-weight: 700;
+}
+
+.analytics-chart {
+  width: 100%;
+  height: 145px;
+  margin-top: 18px;
+}
+
+.analytics-chart svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.analytics-chart-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 5px;
+}
+
+.analytics-chart-labels span {
+  font-size: 10px;
+  color: #91a6a3;
+}
+
+/* Selected attempt */
+
+.analytics-selected-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+  padding: 13px 15px;
+  background: #f2f8f7;
+  border-radius: 11px;
+}
+
+.analytics-selected-result div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.analytics-selected-result span {
+  font-size: 11px;
+  color: #829b98;
+}
+
+.analytics-selected-result strong {
+  font-size: 14px;
+  color: #244c49;
+}
+
+.analytics-selected-score {
+  text-align: right;
+}
+
+.analytics-selected-score strong {
+  font-size: 21px;
+  color: #087d77;
+  font-weight: 800;
+}
+
+/* Empty state */
+
+.analytics-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 180px;
+  color: #829b98;
+  text-align: center;
+}
+
+.analytics-empty strong {
+  color: #244c49;
+  font-size: 13px;
+}
+
+.analytics-empty span {
+  font-size: 11px;
+}
+
+@media (max-width: 520px) {
+  .analytics-summary {
+    gap: 7px;
+  }
+
+  .analytics-summary-item {
+    padding: 11px 8px;
+  }
+
+  .analytics-summary-item strong {
+    font-size: 18px;
+  }
+}
+
+/* Prevent Progress Overview from stretching */
+
+.dashboard-middle-grid {
+  align-items: start;
+}
+
+.progress-panel {
+  align-self: start;
+  height: fit-content;
+  min-height: 0;
+}
+
+/* =====================================
+   CMS DASHBOARD MICRO ANIMATIONS
+===================================== */
+
+/* Progress bar animation */
+.progress-fill {
+  animation: progressReveal 1.2s ease-out;
+}
+
+@keyframes progressReveal {
+  from {
+    width: 0;
+  }
+}
+
+/* Analytics card fade in */
+.analytics-panel {
+  animation: cardFadeIn 0.8s ease-out;
+}
+
+@keyframes cardFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Career tip floating icon */
+.career-tip-icon {
+  animation: gentleFloat 3s ease-in-out infinite;
+}
+
+@keyframes gentleFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+/* Respect reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .progress-fill,
+  .analytics-panel,
+  .career-tip-icon {
+    animation: none;
+  }
+}
+
+/* Analytics statistic colour refresh */
+
+.analytics-summary-item:nth-child(1) {
+  background: #f0eeff;
+}
+
+.analytics-summary-item:nth-child(1) span {
+  color: #7770b5;
+}
+
+.analytics-summary-item:nth-child(1) strong {
+  color: #5146a5;
+}
+
+.analytics-summary-item:nth-child(2) {
+  background: #eaf3fc;
+}
+
+.analytics-summary-item:nth-child(2) span {
+  color: #6486ab;
+}
+
+.analytics-summary-item:nth-child(2) strong {
+  color: #315f91;
+}
+
+.analytics-summary-item:nth-child(3) {
+  background: #fff3e8;
+}
+
+.analytics-summary-item:nth-child(3) span {
+  color: #b58a60;
+}
+
+.analytics-summary-item:nth-child(3) strong {
+  color: #a96d36;
+}
+
+/* =====================================================
+   CMS CAREER JOURNEY - VINTAGE STEAM TRAIN
+===================================================== */
+
+.dashboard-middle-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(380px, 0.85fr);
+  gap: 19px;
+  align-items: stretch;
+}
+
+/* Progress card */
+
+.progress-panel {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: start;
+  min-height: 0;
+  height: auto;
+}
+
+/* Analytics card */
+
+.analytics-panel {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  min-width: 0;
+}
+
+/* Journey card */
+
+.career-journey-card {
+  grid-column: 1;
+  grid-row: 2;
+  position: relative;
+  min-width: 0;
+  min-height: 330px;
+  overflow: hidden;
+  padding: 22px 24px 0;
+  border-radius: 19px;
+  border: 1px solid rgba(24, 109, 105, 0.12);
+  background: linear-gradient(135deg, #ffffff 5%, #f1faf8 65%, #fff8ed);
+  box-shadow: 0 9px 30px rgba(15, 91, 87, 0.06);
+}
+
+.career-journey-heading {
+  position: relative;
+  z-index: 3;
+}
+
+.career-journey-heading h2 {
+  margin: 0;
+  color: #244b48;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.career-journey-heading p {
+  margin: 6px 0 0;
+  color: #849c99;
+  font-size: 12px;
+}
+
+/* Milestones */
+
+.career-milestones {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 25px 0 0;
+}
+
+.career-milestone {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 12px;
+  border: 1px solid #d8eeea;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #294d49;
+  font-size: 11px;
+  font-weight: 750;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(20, 90, 80, 0.04);
+}
+
+.milestone-icon {
+  color: #078c83;
+  font-size: 17px;
+}
+
+.milestone-check {
+  position: absolute;
+  top: -8px;
+  right: -7px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: #0c9c8e;
+  color: white;
+  font-size: 11px;
+}
+
+.career-milestone.upcoming {
+  color: #6558c8;
+  background: #f7f3ff;
+  border-color: #e4dafa;
+}
+
+/* Train landscape */
+
+.career-train-scene {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 190px;
+  overflow: hidden;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(225, 245, 240, 0) 0%,
+      #d9eee7 100%
+    );
+}
+
+.train-mountains {
+  position: absolute;
+  inset: 0;
+  opacity: 0.65;
+  background:
+    linear-gradient(145deg, transparent 48%, #b1d3c7 49% 65%, transparent 66%) 0 35px / 250px 150px repeat-x,
+    linear-gradient(35deg, transparent 48%, #c1ddd2 49% 65%, transparent 66%) 80px 30px / 290px 160px repeat-x;
+}
+
+.train-sun {
+  position: absolute;
+  top: 45px;
+  right: 9%;
+  width: 43px;
+  height: 43px;
+  border-radius: 50%;
+  background: #fff2c9;
+  box-shadow: 0 0 35px rgba(255, 215, 145, 0.7);
+}
+
+.career-train-svg {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Gentle train movement */
+
+.steam-train-moving {
+  animation: trainJourney 4s ease-in-out infinite alternate;
+}
+
+@keyframes trainJourney {
+  from {
+    transform: translateX(-5px);
+  }
+
+  to {
+    transform: translateX(9px);
+  }
+}
+
+/* Rotating wheels */
+
+.train-wheel {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: trainWheelSpin 2s linear infinite;
+}
+
+@keyframes trainWheelSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Steam clouds */
+
+.train-smoke {
+  fill: rgba(255, 255, 255, 0.88);
+  filter: drop-shadow(0 2px 3px rgba(80, 100, 90, 0.13));
+  animation: trainSmokeRise 2.8s ease-out infinite;
+}
+
+.train-smoke-second {
+  animation-delay: 1.4s;
+}
+
+@keyframes trainSmokeRise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 15px) scale(0.75);
+  }
+
+  30% {
+    opacity: 0.9;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(28px, -38px) scale(1.25);
+  }
+}
+
+/* Tablet */
+
+@media (max-width: 1000px) {
+  .dashboard-middle-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .progress-panel,
+  .analytics-panel,
+  .career-journey-card {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .analytics-panel {
+    grid-row: auto;
+  }
+}
+
+/* Mobile */
+
+@media (max-width: 600px) {
+  .career-journey-card {
+    min-height: 300px;
+    padding: 18px 15px 0;
+  }
+
+  .career-journey-heading h2 {
+    font-size: 16px;
+  }
+
+  .career-journey-heading p {
+    font-size: 10px;
+  }
+
+  .career-milestones {
+    gap: 5px;
+    margin-top: 20px;
+  }
+
+  .career-milestone {
+    gap: 3px;
+    padding: 8px 6px;
+    font-size: 8px;
+  }
+
+  .milestone-icon {
+    font-size: 12px;
+  }
+
+  .career-train-scene {
+    height: 165px;
+  }
+}
+
+/* Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+  .steam-train-moving,
+  .train-wheel,
+  .train-smoke {
+    animation: none;
+  }
+}
+
+/* Career Journey milestone connecting line */
+
+.career-milestones {
+  position: relative;
+}
+
+
+
+.career-milestone {
+  position: relative;
+  z-index: 1;
+}
+
+/* =========================================================
+   CAREER JOURNEY — MILESTONE CONNECTING LINE
+========================================================= */
+
+.career-milestones {
+  position: relative;
+  isolation: isolate;
+}
+
+.career-milestones::before {
+  content: "";
+
+  position: absolute;
+
+  left: 6%;
+  right: 6%;
+  top: 50%;
+
+  height: 2px;
+
+  transform: translateY(-50%);
+
+  background: repeating-linear-gradient(
+    90deg,
+    #12b4ad 0px,
+    #12b4ad 5px,
+    transparent 5px,
+    transparent 10px
+  );
+
+  opacity: 0.75;
+
+  z-index: 0;
+
+  pointer-events: none;
+}
+
+.career-milestone {
+  position: relative;
+  z-index: 1;
 }

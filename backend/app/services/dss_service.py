@@ -114,11 +114,13 @@ def generate_dss_result(
 
         section_a_count = 0
         section_b_count = 0
+
         competency_counts = defaultdict(int)
 
         validated_responses = []
 
         for response in responses:
+
             question = question_map.get(
                 response.question_id
             )
@@ -151,9 +153,11 @@ def generate_dss_result(
             section = (question.section or "").upper()
 
             if section == "A":
+
                 section_a_count += 1
 
             elif section == "B":
+
                 section_b_count += 1
 
                 if question.competency_id is None:
@@ -177,7 +181,8 @@ def generate_dss_result(
                         )
                     )
 
-                # Check that this question has valid score options
+                # Check valid competency scores
+
                 question_options = (
                     db.query(QuestionOption)
                     .filter(
@@ -212,6 +217,7 @@ def generate_dss_result(
                     )
 
             else:
+
                 raise HTTPException(
                     status_code=400,
                     detail="Invalid assessment section."
@@ -220,6 +226,10 @@ def generate_dss_result(
             validated_responses.append(
                 (response, question, option)
             )
+
+        # ============================================================
+        # VALIDATE SECTION DISTRIBUTION
+        # ============================================================
 
         if section_a_count != 10 or section_b_count != 20:
             raise HTTPException(
@@ -231,18 +241,15 @@ def generate_dss_result(
             )
 
         if (
-            len(competency_counts) != 10
-            or any(
-                count != 2
-                for count in competency_counts.values()
-            )
+            not competency_counts
+            or sum(competency_counts.values()) != 20
         ):
             raise HTTPException(
                 status_code=400,
                 detail=(
                     "Invalid competency distribution. "
-                    "Expected two answers for each of "
-                    "10 competencies."
+                    "Expected 20 Section B answers across "
+                    "the student's matched competencies."
                 )
             )
 
@@ -260,6 +267,7 @@ def generate_dss_result(
             section = (question.section or "").upper()
 
             if section == "A":
+
                 technical_total += float(
                     option.technical_score or 0
                 )
@@ -269,6 +277,7 @@ def generate_dss_result(
                 )
 
             elif section == "B":
+
                 competency_id = question.competency_id
 
                 selected_score = float(
@@ -303,11 +312,46 @@ def generate_dss_result(
                     competency_id
                 ].append(percentage)
 
-        if len(competency_scores) != 10:
+        # ============================================================
+        # DEBUG: CHECK COMPETENCY SCORES
+        # ============================================================
+
+        print("\n========== COMPETENCY SCORE DEBUG ==========")
+
+        print(
+            "Total competencies found:",
+            len(competency_scores)
+        )
+
+        print(
+            "Competency IDs:",
+            list(competency_scores.keys())
+        )
+
+        for competency_id, scores in competency_scores.items():
+
+            print(
+                f"Competency ID: {competency_id} | "
+                f"Scores: {scores} | "
+                f"Question Count: {len(scores)}"
+            )
+
+        print("\n========== COMPETENCY QUESTION COUNTS ==========")
+        print(dict(competency_counts))
+
+        # ============================================================
+        # VALIDATE COMPETENCY SCORES
+        # ============================================================
+
+        if not competency_scores:
             raise HTTPException(
                 status_code=400,
-                detail="All 10 competency scores are required."
+                detail="No valid competency scores were generated."
             )
+
+        # ============================================================
+        # CALCULATE ORIENTATION
+        # ============================================================
 
         orientation_type = (
             "TECHNICAL"
@@ -315,23 +359,30 @@ def generate_dss_result(
             else "MANAGEMENT"
         )
 
-        # Calculate final competency percentages
+        # ============================================================
+        # CALCULATE FINAL COMPETENCY PERCENTAGES
+        # ============================================================
+
         competency_percentages = {}
 
         for competency_id, scores in competency_scores.items():
-            if len(scores) != 2:
-                raise HTTPException(
-                    status_code=400,
-                    detail=(
-                        f"Invalid number of scores for "
-                        f"competency {competency_id}."
-                    )
-                )
+
+            if not scores:
+                continue
 
             competency_percentages[competency_id] = round(
                 sum(scores) / len(scores),
                 2
             )
+
+        if not competency_percentages:
+            raise HTTPException(
+                status_code=400,
+                detail="Unable to calculate competency percentages."
+            )
+
+        print("\n========== FINAL COMPETENCY PERCENTAGES ==========")
+        print(competency_percentages)
 
         # ============================================================
         # 7. CALCULATE CAREER SUITABILITY
@@ -345,6 +396,7 @@ def generate_dss_result(
         career_requirements = defaultdict(list)
 
         for mapping in career_mappings:
+
             career_requirements[
                 mapping.career_id
             ].append(mapping)
@@ -363,6 +415,7 @@ def generate_dss_result(
             total_weight = 0.0
 
             for mapping in mappings:
+
                 required_weight = float(
                     mapping.required_weight or 0
                 )
@@ -381,14 +434,11 @@ def generate_dss_result(
 
                 competency_id = mapping.competency_id
 
+                # Only use competencies assessed
+                # in this student's current assessment.
+
                 if competency_id not in competency_percentages:
-                    raise HTTPException(
-                        status_code=400,
-                        detail=(
-                            "Missing competency score for "
-                            f"career mapping {competency_id}."
-                        )
-                    )
+                    continue
 
                 student_score = competency_percentages[
                     competency_id
@@ -423,7 +473,7 @@ def generate_dss_result(
                 status_code=400,
                 detail=(
                     "At least three valid career mappings "
-                    "are required."
+                    "are required for the assessed competencies."
                 )
             )
 
@@ -453,24 +503,30 @@ def generate_dss_result(
         )
 
         if orientation is None:
+
             orientation = OrientationResult(
                 attempt_id=attempt_id,
                 technical_score=technical_total,
                 management_score=management_total,
                 orientation_result=orientation_type
             )
+
             db.add(orientation)
+
         else:
+
             orientation.technical_score = technical_total
             orientation.management_score = management_total
             orientation.orientation_result = orientation_type
 
         # Replace existing competency scores
+
         db.query(CompetencyScore).filter(
             CompetencyScore.attempt_id == attempt_id
         ).delete(synchronize_session=False)
 
         for competency_id, score in competency_percentages.items():
+
             db.add(
                 CompetencyScore(
                     attempt_id=attempt_id,
@@ -480,6 +536,7 @@ def generate_dss_result(
             )
 
         # Replace existing career results
+
         db.query(CareerResult).filter(
             CareerResult.attempt_id == attempt_id
         ).delete(synchronize_session=False)
@@ -488,6 +545,7 @@ def generate_dss_result(
             top_careers,
             start=1
         ):
+
             db.add(
                 CareerResult(
                     attempt_id=attempt_id,
@@ -500,6 +558,7 @@ def generate_dss_result(
             )
 
         # Mark completed only after successful calculation
+
         attempt.status = "COMPLETED"
 
         db.commit()
@@ -538,8 +597,12 @@ def generate_dss_result(
         db.rollback()
         raise
 
-    except Exception:
+    except Exception as e:
         db.rollback()
+
+        print("\n========== DSS ERROR ==========")
+        print(str(e))
+
         raise HTTPException(
             status_code=500,
             detail=(

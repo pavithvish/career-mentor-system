@@ -27,3 +27,18 @@ build/
 # OS
 .DS_Store
 Thumbs.db
+# Dependencies and virtual environments
+node_modules/
+venv/
+.venv/
+__pycache__/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Archives
+*.zip
+
+onet_31_0/

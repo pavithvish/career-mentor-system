@@ -20,17 +20,41 @@ class AssessmentResponseRepository:
         ).first()
 
     @staticmethod
+    def get_by_attempt_and_question(
+        db: Session,
+        attempt_id: int,
+        question_id: int
+    ):
+        return db.query(AssessmentResponse).filter(
+            AssessmentResponse.attempt_id == attempt_id,
+            AssessmentResponse.question_id == question_id
+        ).first()
+
+    @staticmethod
     def create(
         db: Session,
         response: AssessmentResponseCreate
     ):
-        db_response = AssessmentResponse(
-            attempt_id=response.attempt_id,
-            question_id=response.question_id,
-            option_id=response.option_id
+        # One answer per question per assessment attempt.
+        db_response = (
+            AssessmentResponseRepository.get_by_attempt_and_question(
+                db,
+                response.attempt_id,
+                response.question_id
+            )
         )
 
-        db.add(db_response)
+        if db_response is None:
+            db_response = AssessmentResponse(
+                attempt_id=response.attempt_id,
+                question_id=response.question_id,
+                option_id=response.option_id
+            )
+            db.add(db_response)
+        else:
+            # Update the existing answer if the student changes it.
+            db_response.option_id = response.option_id
+
         db.commit()
         db.refresh(db_response)
 
@@ -42,9 +66,7 @@ class AssessmentResponseRepository:
         db_response: AssessmentResponse,
         response: AssessmentResponseUpdate
     ):
-        update_data = response.model_dump(
-            exclude_unset=True
-        )
+        update_data = response.model_dump(exclude_unset=True)
 
         for key, value in update_data.items():
             setattr(db_response, key, value)
@@ -61,3 +83,5 @@ class AssessmentResponseRepository:
     ):
         db.delete(db_response)
         db.commit()
+
+        return True

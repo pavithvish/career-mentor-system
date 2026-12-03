@@ -19,6 +19,9 @@ from app.api.question import router as question_router
 from app.api.question_option import router as question_option_router
 from app.api.competency_mapping import router as competency_mapping_router
 from app.api import portfolio_api
+from app.api import onet_reference
+from app.api.admin import router as admin_router
+from app.api.admin_settings import router as admin_settings_router
 
 
 from app.api.assessment_attempt import (
@@ -62,6 +65,10 @@ from app.routes import dashboard
 from app.routes.settings import router as settings_router
 from app.api.notification import router as notification_router
 from app.routes.student_career import router as student_career_router
+from app.routes.onet import router as onet_router
+from app.routes import system_log
+
+
 
 # ============================================================
 # CREATE APP
@@ -146,6 +153,12 @@ app.include_router( profile_competency_mapping_router)
 
 app.include_router(portfolio_api.router)
 
+app.include_router(onet_reference.router)
+
+app.include_router(onet_router)
+
+app.include_router(admin_settings_router)
+
 
 # ============================================================
 # PAGE ROUTES
@@ -157,6 +170,7 @@ app.include_router(history.router)
 
 app.include_router(dashboard.router)
 
+app.include_router(system_log.router)
 
 app.include_router(student_career_router)
 # ============================================================

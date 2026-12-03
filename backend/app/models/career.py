@@ -1,3 +1,4 @@
+
 from sqlalchemy import (
     Column,
     Integer,
@@ -50,6 +51,16 @@ class Career(Base):
     description = Column(
         Text,
         nullable=True
+    )
+
+    # ============================================================
+    # O*NET OCCUPATION CODE
+    # ============================================================
+
+    onet_code = Column(
+        String(20),
+        nullable=True,
+      
     )
 
     # ============================================================

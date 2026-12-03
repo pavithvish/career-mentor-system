@@ -246,9 +246,9 @@ function CareerCard({
               : "🥉"}
           </span>
 
-          <span>
-            #{rank}
-          </span>
+         <span className="rank-number">
+  No. {rank}
+</span>
 
         </div>
 
@@ -371,6 +371,9 @@ const [showNotifications, setShowNotifications] =
   const [error, setError] =
     useState("");
 
+    const [needsAssessment, setNeedsAssessment] =
+  useState(false);
+
 useEffect(() => {
     const loadResults = async () => {
       try {
@@ -383,64 +386,43 @@ useEffect(() => {
           throw new Error("Please log in to view your results.");
         }
 
-            // =====================================================
-      // LOAD STUDENT INFORMATION
-      // =====================================================
+         // =====================================================
+// LOAD CURRENT STUDENT INFORMATION
+// =====================================================
 
-      const studentId =
-        localStorage.getItem("student_id");
+const studentResponse = await fetch(
+  `${API_BASE_URL}/students/me`,
+  {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+  }
+);
 
-      if (!studentId) {
-        navigate("/");
-        return;
-      }
+if (!studentResponse.ok) {
+  throw new Error(
+    "Unable to load student information."
+  );
+}
 
-      const studentResponse = await fetch(
-        `${API_BASE_URL}/students/`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
+const currentStudent = await studentResponse.json();
 
-      if (!studentResponse.ok) {
-        throw new Error(
-          "Unable to load student information."
-        );
-      }
-
-      const students =
-        await studentResponse.json();
-
-      const currentStudent =
-        students.find(
-          (item) =>
-            String(item.student_id) ===
-            String(studentId)
-        );
-
-      if (!currentStudent) {
-        throw new Error(
-          "Student account not found."
-        );
-      }
-
-      setStudent(currentStudent);
-
+setStudent(currentStudent);
       // =====================================================
       // LOAD SAVED PROFILE PHOTO
       // =====================================================
 
-      const savedPhoto =
-        localStorage.getItem(
-          `cms_profile_photo_${studentId}`
-        );
+   const studentId = currentStudent.student_id;
 
-      if (savedPhoto) {
-        setProfilePhoto(savedPhoto);
-      }
+const savedPhoto = localStorage.getItem(
+  `cms_profile_photo_${studentId}`
+);
 
+if (savedPhoto) {
+  setProfilePhoto(savedPhoto);
+}
       // =====================================================
       // LOAD LATEST ASSESSMENT RESULT
       // =====================================================
@@ -455,18 +437,16 @@ useEffect(() => {
             },
           }
         );
-
-        if (response.status === 404) {
-          throw new Error(
-            "Complete an assessment to view your career recommendations."
-          );
-        }
-
-        if (response.status === 401) {
-          throw new Error(
-            "Your session has expired. Please log in again."
-          );
-        }
+if (response.status === 404) {
+  setNeedsAssessment(true);
+  return;
+}
+if (response.status === 401) {
+  localStorage.removeItem("access_token");
+  localStorage.removeItem("student_id");
+  navigate("/");
+  return;
+}
 
         if (!response.ok) {
           throw new Error("Unable to load assessment results.");
@@ -522,17 +502,10 @@ const menuItems = [
   {
     label: "Skill Gap Analysis",
     icon: ChartNoAxesCombined,
-    path:
-      dssResult?.attempt_id
-        ? `/skill-gap-analysis/${dssResult.attempt_id}`
-        : null,
+    path: "/skill-gap-analysis"
   },
 
-  {
-    label: "Learning Roadmap",
-    icon: Map,
-    path: null,
-  },
+
 
 ];
 
@@ -698,19 +671,18 @@ const competencies = useMemo(() => {
   /* =======================================================
      CAREER DETAILS
   ======================================================= */
+const handleCareerDetails = (career) => {
+  console.log("Selected career:", career);
+  console.log("Career ID:", career?.career_id);
 
-  const handleCareerDetails =
-    (career) => {
+  if (!career?.career_id) {
+    console.error("Career ID is missing from recommendation data.");
+    alert("Career ID is missing. Please check the recommendation data.");
+    return;
+  }
 
-      if (!career?.career_id) {
-        return;
-      }
-
-      navigate(
-        `/career-explorer/${career.career_id}`
-      );
-
-    };
+  navigate(`/career-explorer/${career.career_id}`);
+};
 
 
   /* =======================================================
@@ -768,12 +740,14 @@ const competencies = useMemo(() => {
           </p>
 
           <button
-            onClick={() =>
-              window.location.reload()
-            }
-          >
-            Try Again
-          </button>
+  onClick={() => {
+    localStorage.removeItem("access_token");
+    localStorage.removeItem("student_id");
+    navigate("/");
+  }}
+>
+  Go to Login
+</button>
 
         </div>
 
@@ -1078,6 +1052,49 @@ const competencies = useMemo(() => {
     </button>
 
   </header>
+  {needsAssessment && (
+  <div className="assessment-required-overlay">
+    <div
+      className="assessment-required-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="assessment-required-title"
+    >
+      <div className="assessment-required-icon">
+        <ClipboardCheck size={30} />
+      </div>
+
+      <h2 id="assessment-required-title">
+        Assessment Required
+      </h2>
+
+      <p>
+        Complete the Career Assessment first to unlock
+        your personalised career recommendation, skill
+        gap analysis.
+      </p>
+
+      <div className="assessment-required-actions">
+        <button
+          type="button"
+          className="assessment-required-primary"
+          onClick={() => navigate("/assessment")}
+        >
+          Start Assessment
+          <span>→</span>
+        </button>
+
+        <button
+          type="button"
+          className="assessment-required-secondary"
+          onClick={() => navigate("/dashboard")}
+        >
+          Back to Dashboard
+        </button>
+      </div>
+    </div>
+  </div>
+)}
   
   <div className="recommendation-page">
 
@@ -1511,41 +1528,6 @@ const competencies = useMemo(() => {
 
         )}
 
-
-        {/* =================================================
-            HOW IT WORKS
-        ================================================= */}
-
-        <section className="dss-explanation">
-
-          <div className="explanation-icon">
-            ✓
-          </div>
-
-          <div>
-
-            <span>
-              DECISION SUPPORT SYSTEM
-            </span>
-
-            <h3>
-              How your recommendation works
-            </h3>
-
-            <p>
-              Your recommendation is generated
-              by comparing your demonstrated
-              competencies with the competency
-              requirements associated with
-              computing careers. The system uses
-              predefined weighted scoring and
-              competency matching to support your
-              career decision.
-            </p>
-
-          </div>
-
-        </section>
 
 
       </main>

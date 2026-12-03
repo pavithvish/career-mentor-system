@@ -1,3 +1,4 @@
+
 from sqlalchemy.orm import Session
 
 from app.repositories.question_repository import (
@@ -17,14 +18,9 @@ class QuestionService:
     # ============================================================
 
     @staticmethod
-    def get_all_questions(
-        db: Session
-    ):
+    def get_all_questions(db: Session):
 
-        return QuestionRepository.get_all(
-            db
-        )
-
+        return QuestionRepository.get_all(db)
 
     # ============================================================
     # GET QUESTION BY ID
@@ -41,22 +37,22 @@ class QuestionService:
             question_id
         )
 
-
     # ============================================================
-    # GET RANDOM ASSESSMENT QUESTIONS
+    # GET PROFILE-BASED ASSESSMENT QUESTIONS
     # ============================================================
 
     @staticmethod
     def get_random_assessment_questions(
         db: Session,
+        student_id: int,
         question_count: int = 30
     ):
 
         return QuestionRepository.get_random_assessment_questions(
             db,
+            student_id,
             question_count
         )
-
 
     # ============================================================
     # CREATE QUESTION
@@ -65,14 +61,13 @@ class QuestionService:
     @staticmethod
     def create_question(
         db: Session,
-        question: QuestionCreate
+       question: QuestionCreate
     ):
 
         return QuestionRepository.create(
             db,
             question
         )
-
 
     # ============================================================
     # UPDATE QUESTION
@@ -98,7 +93,6 @@ class QuestionService:
             db_question,
             question
         )
-
 
     # ============================================================
     # DELETE QUESTION

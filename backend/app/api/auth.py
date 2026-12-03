@@ -1,3 +1,6 @@
+
+from datetime import datetime
+
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import OAuth2PasswordRequestForm
 
@@ -17,7 +20,8 @@ from app.schemas.auth import (
 )
 
 from app.services.auth_service import AuthService
-
+from app.models.student import Student
+from app.services.system_log_service import SystemLogService
 
 router = APIRouter(
     prefix="/auth",
@@ -37,6 +41,7 @@ def register_student(
     student: StudentCreate,
     db: Session = Depends(get_db)
 ):
+    print("\n========== REGISTER ENDPOINT CALLED ==========")
 
     new_student = AuthService.register_student(
         db,
@@ -44,14 +49,34 @@ def register_student(
     )
 
     if new_student is None:
-
         raise HTTPException(
             status_code=400,
             detail="Email already exists."
         )
 
-    return new_student
+    print("STUDENT CREATED:", new_student.student_id)
 
+    print("REGISTER SYSTEM LOG TRIGGERED")
+
+    try:
+        log = SystemLogService.create_log(
+            db=db,
+            action="REGISTER",
+            category="AUTH",
+            description="A new student account was registered.",
+            status="SUCCESS",
+            actor_id=new_student.matric_no,
+            actor_name=new_student.full_name,
+            actor_role="STUDENT"
+        )
+
+        print("REGISTER SYSTEM LOG SAVED:", log.log_id)
+
+    except Exception as e:
+        db.rollback()
+        print("REGISTER SYSTEM LOG ERROR:", repr(e))
+
+    return new_student
 
 # ============================================================
 # LOGIN
@@ -66,18 +91,102 @@ def login_student(
     db: Session = Depends(get_db)
 ):
 
+    print("========== LOGIN ROUTER REACHED ==========")
+
+    # Authenticate student
     token = AuthService.login_student(
         db,
         form_data.username,
         form_data.password
     )
 
+    print("========== AUTH SERVICE COMPLETED ==========")
+
+    # Check login credentials
     if token is None:
 
         raise HTTPException(
             status_code=401,
             detail="Invalid email or password."
         )
+
+    # ------------------------------------------------------------
+    # FIND STUDENT RECORD
+    # ------------------------------------------------------------
+
+    try:
+
+        student = (
+            db.query(Student)
+            .filter(
+                Student.email == form_data.username
+            )
+            .first()
+        )
+
+        if student is None:
+
+            raise HTTPException(
+                status_code=404,
+                detail="Student record not found."
+            )
+
+        # --------------------------------------------------------
+        # UPDATE LAST LOGIN TIME
+        # --------------------------------------------------------
+
+        student.last_login_at = datetime.now()
+
+        db.commit()
+        db.refresh(student)
+
+        print(
+            f"Last login updated for {student.email}: "
+            f"{student.last_login_at}"
+        )
+
+        # --------------------------------------------------------
+        # RECORD STUDENT LOGIN IN SYSTEM LOGS
+        # --------------------------------------------------------
+
+        try:
+
+            log = SystemLogService.create_log(
+                db=db,
+                action="LOGIN",
+                category="AUTH",
+                description="Student logged into the system successfully.",
+                status="SUCCESS",
+                actor_id=student.matric_no,
+                actor_name=student.full_name,
+                actor_role="STUDENT"
+            )
+
+            print(
+                "LOGIN SYSTEM LOG SAVED:",
+                log.log_id
+            )
+
+        except Exception as e:
+
+            db.rollback()
+
+            print(
+                "LOGIN SYSTEM LOG ERROR:",
+                repr(e)
+            )
+
+    except HTTPException:
+        raise
+
+    except Exception:
+
+        db.rollback()
+        raise
+
+    # ------------------------------------------------------------
+    # RETURN AUTHENTICATION TOKEN
+    # ------------------------------------------------------------
 
     return token
 
@@ -94,16 +203,16 @@ def forgot_password(
     db: Session = Depends(get_db)
 ):
 
-    result = AuthService.forgot_password(
+    email_sent = AuthService.forgot_password(
         db,
         request.email
     )
 
-    if not result:
+    if not email_sent:
 
         raise HTTPException(
             status_code=404,
-            detail="Email address not found."
+            detail="Email address not found or unable to send reset email."
         )
 
     return {

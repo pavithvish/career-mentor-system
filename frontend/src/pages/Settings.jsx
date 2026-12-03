@@ -310,7 +310,9 @@ function Settings() {
       setShowOtpBox(true);
 
       alert(
-        "OTP has been sent to your new email address."
+        `OTP has been sent to ${newEmail.trim()}.\n\n` +
+        "Click OK to close this message. " +
+        "Then enter the 6-digit OTP in the verification field. "
       );
 
 

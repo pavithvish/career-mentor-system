@@ -103,7 +103,7 @@ function CareerProfile() {
         // =====================================================
 
         const studentResponse = await fetch(
-          "http://127.0.0.1:8000/students/",
+          "http://127.0.0.1:8000/students/me",
           {
             headers: {
               Authorization: `Bearer ${token}`,
@@ -117,16 +117,7 @@ function CareerProfile() {
           );
         }
 
-        const students = await studentResponse.json();
-
-        const currentStudent = students.find(
-          (item) =>
-            String(item.student_id) === String(studentId)
-        );
-
-        if (!currentStudent) {
-          throw new Error("Student account not found.");
-        }
+        const currentStudent = await studentResponse.json();
 
         setStudent(currentStudent);
 
@@ -1393,20 +1384,16 @@ function CareerProfile() {
     {
       label: "Recommendation",
       icon: Target,
-      path: null,
+      path: "/recommendation",
     },
 
     {
       label: "Skill Gap Analysis",
       icon: ChartNoAxesCombined,
-      path: null,
+      path: "/skill-gap-analysis",
     },
 
-    {
-      label: "Learning Roadmap",
-      icon: Map,
-      path: null,
-    },
+   
   ];
 
   const handleMenuClick = (item) => {

@@ -1,3 +1,6 @@
+
+from datetime import datetime
+
 from pydantic import BaseModel, EmailStr, ConfigDict
 
 
@@ -38,22 +41,6 @@ class StudentCreate(StudentBase):
 # ============================================================
 # UPDATE SCHEMA
 # ============================================================
-# IMPORTANT:
-# This schema will NOT be used by Profile.
-#
-# Later, Settings will have separate schemas for:
-# - Phone number
-# - Gender
-# - Email + OTP
-# - Password
-#
-# This prevents students from changing:
-# - Student ID
-# - Matric number
-# - Programme
-# - Faculty
-# - Status
-# ============================================================
 
 class StudentUpdate(BaseModel):
 
@@ -77,6 +64,8 @@ class StudentResponse(StudentBase):
     faculty: str | None = None
 
     profile_image: str | None = None
+
+    last_login_at: datetime | None = None
 
     model_config = ConfigDict(
         from_attributes=True

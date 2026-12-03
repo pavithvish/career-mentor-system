@@ -803,7 +803,7 @@
 .winner-decoration {
   position: absolute;
 
-  top: 20px;
+  top: 42px;
   right: 20px;
 
   pointer-events: none;
@@ -984,16 +984,32 @@
 
   color: #475467;
 
-  font-size: 12px;
+  font-size: 15px;
 
   font-weight: 900;
 }
 
 
 .rank-medal {
-  font-size: 18px;
+  font-size: 30px;
 }
 
+.rank-number {
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.rank-1 .rank-number {
+  color: #d18b00;
+}
+
+.rank-2 .rank-number {
+  color: #2563eb;
+}
+
+.rank-3 .rank-number {
+  color: #8b5cf6;
+}
 
 .best-match-badge {
   padding: 6px 9px;
@@ -1004,7 +1020,7 @@
 
   color: #a16207;
 
-  font-size: 8px;
+  font-size: 10px;
 
   font-weight: 900;
 
@@ -2011,4 +2027,555 @@
     font-size: 19px;
   }
 
+}
+/* =========================================================
+   FIRST-TIME STUDENT — ASSESSMENT REQUIRED POPUP
+========================================================= */
+
+.assessment-required-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 24px;
+
+  background: rgba(3, 52, 50, 0.42);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+}
+
+.assessment-required-modal {
+  width: min(460px, 100%);
+
+  padding: 34px 34px 30px;
+
+  text-align: center;
+
+  background: rgba(255, 255, 255, 0.97);
+
+  border: 1px solid rgba(18, 180, 173, 0.20);
+  border-radius: 24px;
+
+  box-shadow:
+    0 24px 70px rgba(4, 65, 62, 0.22),
+    0 8px 24px rgba(4, 65, 62, 0.10);
+
+  animation: assessmentPopupIn 0.25s ease-out;
+}
+
+.assessment-required-icon {
+  width: 64px;
+  height: 64px;
+
+  margin: 0 auto 18px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #087b76;
+
+  background:
+    linear-gradient(
+      135deg,
+      rgba(18, 180, 173, 0.16),
+      rgba(223, 245, 241, 0.75)
+    );
+
+  border: 1px solid rgba(18, 180, 173, 0.16);
+  border-radius: 18px;
+}
+
+.assessment-required-modal h2 {
+  margin: 0 0 10px;
+
+  color: #063f3d;
+
+  font-size: 25px;
+  font-weight: 800;
+}
+
+.assessment-required-modal p {
+  margin: 0 auto;
+
+  max-width: 390px;
+
+  color: #607875;
+
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.assessment-required-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  margin-top: 25px;
+}
+
+.assessment-required-actions button {
+  width: 100%;
+
+  min-height: 46px;
+
+  border-radius: 12px;
+
+  font-size: 13px;
+  font-weight: 750;
+
+  cursor: pointer;
+}
+
+.assessment-required-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  color: white;
+
+  background: linear-gradient(
+    135deg,
+    #075e5b,
+    #0b938e
+  );
+
+  border: none;
+
+  box-shadow:
+    0 8px 18px rgba(7, 94, 91, 0.20);
+}
+
+.assessment-required-primary:hover {
+  transform: translateY(-1px);
+}
+
+.assessment-required-primary span {
+  font-size: 17px;
+}
+
+.assessment-required-secondary {
+  color: #45605d;
+
+  background: rgba(240, 247, 246, 0.92);
+
+  border: 1px solid rgba(7, 94, 91, 0.12);
+}
+
+.assessment-required-secondary:hover {
+  background: #edf6f4;
+}
+
+@keyframes assessmentPopupIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+
+/* =========================================================
+   CMS THEME UPGRADE — TEAL / WHITE / GREY
+   Colour and animation overrides only
+========================================================= */
+
+/* PAGE BACKGROUND */
+.recommendation-page {
+  background:
+    radial-gradient(
+      circle at 8% 8%,
+      rgba(18, 180, 173, 0.12),
+      transparent 27%
+    ),
+    radial-gradient(
+      circle at 90% 20%,
+      rgba(7, 94, 91, 0.08),
+      transparent 28%
+    ),
+    #f3f8f7;
+}
+
+/* FLOATING BACKGROUND SHAPES */
+.shape-one {
+  background: radial-gradient(
+    circle,
+    rgba(18, 180, 173, 0.18),
+    transparent 68%
+  );
+}
+
+.shape-two {
+  background: radial-gradient(
+    circle,
+    rgba(7, 94, 91, 0.12),
+    transparent 68%
+  );
+}
+
+/* HERO */
+.recommendation-hero {
+  background: linear-gradient(
+    135deg,
+    #ffffff 0%,
+    #fafffe 55%,
+    #eaf8f6 100%
+  );
+
+  border-color: #dcece9;
+  box-shadow: 0 16px 45px rgba(7, 94, 91, 0.07);
+}
+
+.hero-text h1 span,
+.eyebrow,
+.section-heading span,
+.text-link {
+  color: #087b76;
+}
+
+/* ORIENTATION */
+.orientation-result {
+  background: linear-gradient(
+    135deg,
+    #e9f8f5,
+    #f8fbfa
+  );
+
+  border-color: #c8e9e3;
+}
+
+.orientation-orbit,
+.explanation-icon {
+  background: linear-gradient(
+    135deg,
+    #075e5b,
+    #12b4ad
+  );
+}
+
+.orientation-result strong {
+  color: #075e5b;
+}
+
+/* SUMMARY CARDS */
+.summary-item {
+  border-color: #e0ecea;
+  box-shadow: 0 7px 24px rgba(7, 94, 91, 0.045);
+}
+
+.summary-item-icon.purple {
+  color: #075e5b;
+  background: #e3f3f0;
+}
+
+.summary-item-icon.gold {
+  color: #087b76;
+  background: #e9f7f5;
+}
+
+.summary-item-icon.blue {
+  color: #0b938e;
+  background: #e5f5f3;
+}
+
+.summary-item strong {
+  color: #063f3d;
+}
+
+/* SECTION HEADINGS */
+.section-heading h2 {
+  color: #123f3d;
+}
+
+/* CAREER CARDS */
+.career-card {
+  border-color: #dfebe9;
+  box-shadow: 0 9px 28px rgba(7, 94, 91, 0.055);
+}
+
+.career-card:hover {
+  border-color: #9bd8d0;
+  box-shadow: 0 20px 45px rgba(7, 94, 91, 0.12);
+}
+
+/* RANK COLOURS */
+.career-card.rank-1::before {
+  background: linear-gradient(90deg, #075e5b, #12b4ad);
+}
+
+.career-card.rank-2::before {
+  background: linear-gradient(90deg, #087b76, #51bdb3);
+}
+
+.career-card.rank-3::before {
+  background: linear-gradient(90deg, #63aaa3, #a1d8d1);
+}
+
+.career-card.first-place {
+  border-color: rgba(18, 180, 173, 0.45);
+  box-shadow: 0 13px 40px rgba(7, 94, 91, 0.09);
+}
+
+/* RANK LABELS */
+.rank-1 .rank-number,
+.rank-2 .rank-number,
+.rank-3 .rank-number {
+  color: #087b76;
+}
+
+.best-match-badge {
+  background: #e2f5f1;
+  color: #075e5b;
+}
+
+/* CAREER TITLE */
+.career-title-area h3 {
+  color: #123f3d;
+}
+
+/* SCORE RINGS */
+.ring-background {
+  stroke: #e8efee;
+}
+
+.ring-value,
+.rank-2 .ring-value,
+.rank-3 .ring-value {
+  stroke: #0b938e;
+}
+
+/* SCORE RING ACCENTS */
+.rank-2 .ring-value {
+  stroke: #087b76;
+}
+
+.rank-3 .ring-value {
+  stroke: #70bdb4;
+}
+
+.ring-number strong {
+  color: #123f3d;
+}
+
+/* MATCH LABELS */
+.match-label.excellent,
+.match-label.very-good,
+.match-label.good {
+  background: #e5f5f2;
+  color: #075e5b;
+}
+
+.match-label.potential {
+  background: #edf2f1;
+  color: #647875;
+}
+
+/* SCORE BARS */
+.mini-score-bar {
+  background: #eaf0ef;
+}
+
+.mini-score-bar div,
+.rank-2 .mini-score-bar div,
+.rank-3 .mini-score-bar div {
+  background: linear-gradient(
+    90deg,
+    #075e5b,
+    #12b4ad
+  );
+}
+
+.rank-2 .mini-score-bar div {
+  background: linear-gradient(
+    90deg,
+    #087b76,
+    #51bdb3
+  );
+}
+
+.rank-3 .mini-score-bar div {
+  background: linear-gradient(
+    90deg,
+    #63aaa3,
+    #a1d8d1
+  );
+}
+
+/* CAREER DESCRIPTION */
+.career-description {
+  color: #607875;
+}
+
+/* DETAILS BUTTON */
+.career-details-button {
+  border-color: #dce9e7;
+  color: #174d49;
+}
+
+.career-details-button:hover {
+  background: #eff9f7;
+  border-color: #9bd8d0;
+}
+
+.arrow {
+  color: #087b76;
+}
+
+/* COMPETENCY */
+.competency-card {
+  border-color: #dfebe9;
+  box-shadow: 0 8px 27px rgba(7, 94, 91, 0.045);
+}
+
+.competency-label span {
+  color: #315653;
+}
+
+.competency-label strong {
+  color: #087b76;
+}
+
+.competency-track {
+  background: #e9f0ef;
+}
+
+.competency-value {
+  background: linear-gradient(
+    90deg,
+    #075e5b,
+    #12b4ad
+  );
+}
+
+/* OTHER CAREERS */
+.other-career {
+  border-color: #dfebe9;
+}
+
+.other-career:hover {
+  border-color: #9bd8d0;
+  box-shadow: 0 8px 22px rgba(7, 94, 91, 0.08);
+}
+
+.other-career-icon {
+  background: #e5f5f2;
+  color: #087b76;
+}
+
+.other-career-score,
+.other-career:hover .other-arrow {
+  color: #087b76;
+}
+
+/* DSS EXPLANATION */
+.dss-explanation {
+  border-color: #cce9e4;
+  background: linear-gradient(
+    135deg,
+    #eaf8f5,
+    #f9fcfb
+  );
+}
+
+.dss-explanation span {
+  color: #087b76;
+}
+
+.dss-explanation h3 {
+  color: #123f3d;
+}
+
+/* LOADING */
+.loading-orbit {
+  border-color: #dcefeb;
+  border-top-color: #087b76;
+}
+
+.loading-orbit div {
+  background: #12b4ad;
+}
+
+/* ERROR BUTTON */
+.recommendation-error button {
+  background: linear-gradient(
+    135deg,
+    #075e5b,
+    #0b938e
+  );
+}
+
+/* =========================================================
+   SUBTLE TEAL ANIMATION
+========================================================= */
+
+.recommendation-hero,
+.summary-item,
+.career-card,
+.competency-card {
+  animation-timing-function: ease;
+}
+
+.career-card {
+  transition:
+    transform 0.3s ease,
+    box-shadow 0.3s ease,
+    border-color 0.3s ease;
+}
+
+.career-card:hover {
+  transform: translateY(-7px);
+}
+
+.summary-item:hover {
+  box-shadow: 0 13px 30px rgba(7, 94, 91, 0.10);
+}
+
+/* Soft moving glow on the hero */
+.recommendation-hero::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 55%;
+  height: 100%;
+
+  background: linear-gradient(
+    110deg,
+    transparent,
+    rgba(18, 180, 173, 0.07),
+    transparent
+  );
+
+  pointer-events: none;
+  animation: heroTealShimmer 8s ease-in-out infinite;
+}
+
+@keyframes heroTealShimmer {
+  0%, 65%, 100% {
+    left: -100%;
+  }
+
+  85% {
+    left: 150%;
+  }
+}
+
+/* Respect reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .recommendation-page *,
+  .recommendation-page *::before,
+  .recommendation-page *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

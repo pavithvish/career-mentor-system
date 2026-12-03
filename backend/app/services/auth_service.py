@@ -4,6 +4,7 @@ from app.repositories.student_repository import StudentRepository
 from app.repositories.admin_repository import AdminRepository
 
 from app.schemas.student import StudentCreate
+from app.services.system_log_service import SystemLogService
 
 from app.auth.hashing import (
     hash_password,
@@ -31,24 +32,51 @@ class AuthService:
         student: StudentCreate
     ):
 
+        print("========== AUTH SERVICE REGISTER ==========")
+
         existing_student = StudentRepository.get_by_email(
             db,
             student.email.strip()
         )
 
         if existing_student:
+            print("Student email already exists.")
             return None
 
-        # Hash password before storing
         student.password = hash_password(
             student.password
         )
 
-        return StudentRepository.create(
+        # Create student
+        new_student = StudentRepository.create(
             db,
             student
         )
 
+        print("STUDENT CREATED:", new_student.student_id)
+
+        # Create system log
+        try:
+            print("CREATING REGISTER SYSTEM LOG...")
+
+            log = SystemLogService.create_log(
+                db=db,
+                action="REGISTER",
+                category="AUTH",
+                description="A new student account was registered.",
+                status="SUCCESS",
+                actor_id=str(new_student.student_id),
+                actor_name=new_student.full_name,
+                actor_role="STUDENT"
+            )
+
+            print("SYSTEM LOG CREATED:", log.log_id)
+
+        except Exception as e:
+            db.rollback()
+            print("SYSTEM LOG ERROR:", repr(e))
+
+        return new_student
 
     # =========================================================
     # GET STUDENT BY EMAIL

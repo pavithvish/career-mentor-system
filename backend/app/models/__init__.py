@@ -22,6 +22,8 @@ from .competency_score import CompetencyScore
 from .career_result import CareerResult
 from .onet_requirement import ONetRequirement
 from .notification import Notification
+from .notification_batch import NotificationBatch
+from app.models.system_log import SystemLog
 
 from app.models.profile_competency_mapping import (
     ProfileCompetencyMapping

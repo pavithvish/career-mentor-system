@@ -48,7 +48,8 @@ function Dashboard() {
   const [profilePhoto, setProfilePhoto] = useState(null);
 const [notifications, setNotifications] = useState([]);
 const [showNotifications, setShowNotifications] = useState(false);
-  
+ const [assessmentHistory, setAssessmentHistory] = useState([]); 
+const [selectedAnalyticsAttempt, setSelectedAnalyticsAttempt] = useState(null);
 
   const [dashboardData, setDashboardData] = useState({
     assessmentScore: null,
@@ -87,8 +88,51 @@ const [showNotifications, setShowNotifications] = useState(false);
         }
 
 
-        const response = await fetch(
-          "http://127.0.0.1:8000/students/",
+       const response = await fetch(
+  "http://127.0.0.1:8000/students/me",
+  {
+    headers: {
+      Authorization: `Bearer ${token}`
+    }
+  }
+);
+
+if (!response.ok) {
+  const errorData = await response.json();
+
+  throw new Error(
+    errorData.detail || "Unable to load student information."
+  );
+}
+
+const currentStudent = await response.json();
+
+setStudent(currentStudent);
+
+
+// =====================================================
+// LOAD COMPLETED ASSESSMENT HISTORY
+// =====================================================
+
+const historyResponse = await fetch(
+  `http://127.0.0.1:8000/assessment-attempts/student/${currentStudent.student_id}/completed`,
+  {
+    headers: {
+      Authorization: `Bearer ${token}`
+    }
+  }
+);
+
+if (historyResponse.ok) {
+  const attempts = await historyResponse.json();
+
+  const historyWithScores = await Promise.all(
+    attempts.map(async (attempt) => {
+      let score = null;
+
+      try {
+        const resultResponse = await fetch(
+          `http://127.0.0.1:8000/results/${attempt.attempt_id}`,
           {
             headers: {
               Authorization: `Bearer ${token}`
@@ -96,39 +140,53 @@ const [showNotifications, setShowNotifications] = useState(false);
           }
         );
 
+        if (resultResponse.ok) {
+          const result = await resultResponse.json();
 
-        if (!response.ok) {
+          const totalScore =
+            Number(result.technical_score || 0) +
+            Number(result.management_score || 0);
 
-          throw new Error(
-            "Unable to load student information."
-          );
-
+          score = Math.round((totalScore / 60) * 100);
         }
+      } catch (error) {
+        console.error("Unable to load attempt result:", error);
+      }
 
+      return {
+        ...attempt,
+        score
+      };
+    })
+  );
 
-        const students =
-          await response.json();
+  setAssessmentHistory(historyWithScores);
+}
 
+// =====================================================
+// LOAD PROFILE COMPLETION
+// =====================================================
 
-        const currentStudent =
-          students.find(
-            (item) =>
-              String(item.student_id) ===
-              String(studentId)
-          );
+// Load profile completion
+const completionResponse = await fetch(
+  "http://127.0.0.1:8000/students/profile-completion",
+  {
+    headers: {
+      Authorization: `Bearer ${token}`
+    }
+  }
+);
 
+if (completionResponse.ok) {
+  const completionData = await completionResponse.json();
 
-        if (!currentStudent) {
+  console.log("Profile Completion:", completionData);
 
-          throw new Error(
-            "Student account not found."
-          );
-
-        }
-
-
-        setStudent(currentStudent);
-
+  setDashboardData((previous) => ({
+    ...previous,
+    completion: completionData.completion
+  }));
+}
 
         // Load locally saved profile photo
         const savedPhoto =
@@ -144,13 +202,110 @@ const [showNotifications, setShowNotifications] = useState(false);
         }
 
 
-        /*
-         * Assessment/DSS data will be connected here.
-         *
-         * The dashboard currently shows an empty
-         * assessment state until the student completes
-         * the assessment.
-         */
+      
+        // =========================================================
+        // LOAD LATEST ASSESSMENT RESULT
+        // =========================================================
+
+        try {
+
+          const resultResponse = await fetch(
+            "http://127.0.0.1:8000/results/latest",
+            {
+              headers: {
+                Authorization: `Bearer ${token}`
+              }
+            }
+          );
+
+          if (resultResponse.ok) {
+
+            const result = await resultResponse.json();
+
+            // Find the weakest competency
+            const weakestCompetency =
+              result.competencies?.length > 0
+                ? [...result.competencies].sort(
+                    (a, b) => Number(a.score) - Number(b.score)
+                  )[0]
+                : null;
+
+            // Get the highest-ranked career
+            const recommendedCareer =
+              result.careers?.find(
+                (career) => career.recommendation_rank === 1
+              ) || result.careers?.[0];
+
+            // Format assessment date
+            const assessmentDate =
+              result.attempt_date
+                ? new Date(result.attempt_date).toLocaleDateString(
+                    "en-MY",
+                    {
+                      day: "numeric",
+                      month: "long",
+                      year: "numeric"
+                    }
+                  )
+                : null;
+
+    const totalAssessmentScore =
+  Number(result.technical_score || 0) +
+  Number(result.management_score || 0);
+
+const overallAssessmentScore =
+  Math.round((totalAssessmentScore / 60) * 100);
+
+setDashboardData((previous) => ({
+  ...previous,
+
+  assessmentScore: overallAssessmentScore,
+
+  orientation: result.orientation || null,
+
+  recommendedCareer:
+    recommendedCareer?.career_name || null,
+
+  weakSkill:
+    weakestCompetency?.competency_name || null,
+
+  lastAssessment: assessmentDate,
+
+  hasAssessment: true
+}));
+          } else if (resultResponse.status === 404) {
+
+            // Student has not completed an assessment
+             setDashboardData((previous) => ({
+    ...previous,
+
+    assessmentScore: null,
+    orientation: null,
+    recommendedCareer: null,
+    weakSkill: null,
+    lastAssessment: null,
+    hasAssessment: false
+  }));
+          } else {
+
+            const errorData = await resultResponse.json();
+
+            console.error(
+              "Assessment result error:",
+              errorData
+            );
+
+          }
+
+        } catch (resultError) {
+
+          console.error(
+            "Unable to load assessment result:",
+            resultError
+          );
+
+        }
+
 
       } catch (error) {
 
@@ -358,14 +513,8 @@ const unreadCount =
     {
       label: "Skill Gap Analysis",
       icon: ChartNoAxesCombined,
-      path: null
+      path: "/skill-gap-analysis"
     },
-
-    {
-      label: "Learning Roadmap",
-      icon: Map,
-      path: null
-    }
 
   ];
 
@@ -433,7 +582,70 @@ const unreadCount =
     student?.year_of_study
       ? `Year ${student.year_of_study}`
       : "";
+// ASSESSMENT ANALYTICS DATA
 
+const analyticsData = [...assessmentHistory]
+  .filter((attempt) => attempt.score !== null)
+  .sort(
+    (a, b) =>
+      new Date(a.attempt_date) - new Date(b.attempt_date)
+  );
+
+const averageScore =
+  analyticsData.length > 0
+    ? Math.round(
+        analyticsData.reduce(
+          (total, attempt) => total + attempt.score,
+          0
+        ) / analyticsData.length
+      )
+    : 0;
+
+const highestScore =
+  analyticsData.length > 0
+    ? Math.max(...analyticsData.map((a) => a.score))
+    : 0;
+
+const latestScore =
+  analyticsData.length > 0
+    ? analyticsData[analyticsData.length - 1].score
+    : 0;
+
+const firstScore =
+  analyticsData.length > 0
+    ? analyticsData[0].score
+    : 0;
+
+const scoreImprovement = latestScore - firstScore;
+
+const selectedAttempt =
+  analyticsData.find(
+    (attempt) =>
+      attempt.attempt_id === selectedAnalyticsAttempt
+  ) || analyticsData[analyticsData.length - 1];
+
+const chartWidth = 500;
+const chartHeight = 150;
+const chartPadding = 25;
+
+const chartPoints = analyticsData.map((attempt, index) => ({
+  ...attempt,
+  x:
+    analyticsData.length === 1
+      ? chartWidth / 2
+      : chartPadding +
+        (index / (analyticsData.length - 1)) *
+          (chartWidth - chartPadding * 2),
+  y:
+    chartHeight -
+    chartPadding -
+    (attempt.score / 100) *
+      (chartHeight - chartPadding * 2)
+}));
+
+const chartLine = chartPoints
+  .map((point) => `${point.x},${point.y}`)
+  .join(" ");
 
   // =========================================================
   // RENDER
@@ -1188,251 +1400,621 @@ const unreadCount =
 
           </section>
 
+{/* =================================================
+    MIDDLE
+================================================= */}
+
+<section className="dashboard-middle-grid">
+
+  {/* PROGRESS */}
+
+  <div className="dashboard-panel progress-panel">
+
+    <div className="panel-heading">
+      <div>
+        <h2>Progress Overview</h2>
+        <p>Track your career development journey</p>
+      </div>
+
+      <div className="panel-heading-icon">
+        <TrendingUp size={20} />
+      </div>
+    </div>
+
+    <div className="progress-content">
+
+      {/* PROFILE */}
+
+      <div className="progress-row">
+        <div className="progress-label">
+          <span>Profile Completion</span>
+          <strong>{dashboardData.completion}%</strong>
+        </div>
+
+        <div className="progress-track">
+          <div
+            className="progress-fill"
+            style={{
+              width: `${dashboardData.completion}%`
+            }}
+          />
+        </div>
+      </div>
+
+      {/* ASSESSMENT */}
+
+      <div className="progress-row">
+        <div className="progress-label">
+          <span>Career Assessment</span>
+          <strong>
+            {dashboardData.hasAssessment ? "100%" : "0%"}
+          </strong>
+        </div>
+
+        <div className="progress-track">
+          <div
+            className="progress-fill"
+            style={{
+              width: dashboardData.hasAssessment ? "100%" : "0%"
+            }}
+          />
+        </div>
+      </div>
+
+      {/* CAREER MATCHING */}
+
+      <div className="progress-row">
+        <div className="progress-label">
+          <span>Career Matching</span>
+          <strong>
+            {dashboardData.recommendedCareer ? "100%" : "0%"}
+          </strong>
+        </div>
+
+        <div className="progress-track">
+          <div
+            className="progress-fill"
+            style={{
+              width: dashboardData.recommendedCareer ? "100%" : "0%"
+            }}
+          />
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  {/* =================================================
+    CAREER JOURNEY - STEAM TRAIN
+================================================= */}
+
+<div className="career-journey-card">
+
+  <div className="career-journey-heading">
+    <div>
+      <h2>Your Career Journey</h2>
+      <p>Every milestone brings you closer to your dream career.</p>
+    </div>
+  </div>
+
+  
+
+{/* CAREER MILESTONES */}
+
+{/*
+  A milestone is completed only when the student's
+  actual progress meets its condition.
+*/}
+
+{(() => {
+  const profileCompleted =
+    Number(dashboardData.completion || 0) >= 100;
+
+  const assessmentCompleted =
+    dashboardData.hasAssessment;
+
+  const careerMatchCompleted =
+    Boolean(dashboardData.recommendedCareer);
+
+  const milestones = [
+    {
+      label: "Profile",
+      icon: "♙",
+      completed: profileCompleted
+    },
+    {
+      label: "Assessment",
+      icon: "▤",
+      completed: assessmentCompleted
+    },
+    {
+      label: "Career Match",
+      icon: "◎",
+      completed: careerMatchCompleted
+    },
+    {
+      label: "Career Ready",
+      icon: "⚑",
+      completed: false
+    }
+  ];
+
+  return (
+    <div className="career-milestones">
+      {milestones.map((milestone) => (
+        <div
+          key={milestone.label}
+          className={
+            `career-milestone ${
+              milestone.completed ? "completed" : "upcoming"
+            }`
+          }
+        >
+          <span className="milestone-icon">
+            {milestone.icon}
+          </span>
+
+          <span>{milestone.label}</span>
+
+          {milestone.completed && (
+            <span className="milestone-check">✓</span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+})()}
+
+  {/* STEAM TRAIN SCENE */}
+
+  <div className="career-train-scene">
+
+    <div className="train-mountains"></div>
+    <div className="train-sun"></div>
+
+    <svg
+      className="career-train-svg"
+      viewBox="0 0 1000 260"
+      preserveAspectRatio="xMidYMax meet"
+      role="img"
+      aria-label="Vintage green steam locomotive travelling along a railway"
+    >
+
+      {/* Distant scenery */}
+
+      <path
+        d="M0 165 L100 105 L190 155 L300 85 L420 160 L550 95 L680 155 L800 85 L1000 165 V260 H0Z"
+        fill="#b6d3ca"
+        opacity="0.7"
+      />
+
+      <path
+        d="M0 190 L150 140 L270 190 L410 130 L550 190 L720 135 L850 185 L1000 140 V260 H0Z"
+        fill="#8fb9a9"
+        opacity="0.55"
+      />
+
+      {/* Trees */}
+
+      <g fill="#356c59">
+        {Array.from({ length: 12 }, (_, i) => (
+          <g key={i} transform={`translate(${i * 88}, 0)`}>
+            <path d="M25 205 L5 245 H45 Z" />
+            <path d="M25 180 L8 220 H42 Z" />
+            <rect x="22" y="240" width="6" height="15" />
+          </g>
+        ))}
+      </g>
+
+      {/* Railway */}
+
+      <path
+        d="M0 239 H1000"
+        stroke="#4e5147"
+        strokeWidth="9"
+      />
+
+      <path
+        d="M0 250 H1000"
+        stroke="#a28c6b"
+        strokeWidth="5"
+      />
+
+      {Array.from({ length: 26 }, (_, i) => (
+        <rect
+          key={i}
+          x={i * 42}
+          y="234"
+          width="8"
+          height="23"
+          rx="2"
+          fill="#8d775d"
+        />
+      ))}
+
+      {/* Moving steam */}
+
+      <g className="train-smoke">
+        <circle cx="650" cy="65" r="23" />
+        <circle cx="675" cy="48" r="29" />
+        <circle cx="704" cy="57" r="23" />
+        <circle cx="730" cy="35" r="27" />
+        <circle cx="758" cy="47" r="20" />
+      </g>
+
+      <g className="train-smoke train-smoke-second">
+        <circle cx="660" cy="70" r="17" />
+        <circle cx="690" cy="57" r="22" />
+        <circle cx="720" cy="43" r="18" />
+      </g>
+
+      {/* Train body movement */}
+
+      <g className="steam-train-moving">
+
+        {/* Passenger coaches */}
+
+        <g>
+          <rect
+            x="75" y="145" width="390" height="75"
+            rx="12" fill="#174e45" stroke="#bd9250" strokeWidth="4"
+          />
+
+          <path
+            d="M80 155 H460"
+            stroke="#d4a65b"
+            strokeWidth="5"
+          />
+
+          {Array.from({ length: 7 }, (_, i) => (
+            <rect
+              key={i}
+              x={95 + i * 51}
+              y="158"
+              width="35"
+              height="35"
+              rx="5"
+              fill="#b8d7d1"
+              stroke="#d4a65b"
+              strokeWidth="3"
+            />
+          ))}
+
+          <rect x="75" y="207" width="390" height="8" fill="#c49b56"/>
+
+          <rect x="475" y="145" width="12" height="75" fill="#c49b56"/>
+
+          {/* Coach wheels */}
+
+          {[120, 210, 320, 420].map((x) => (
+            <g key={x} className="train-wheel">
+              <circle cx={x} cy="222" r="15" fill="#303c37" stroke="#b99154" strokeWidth="4"/>
+              <circle cx={x} cy="222" r="4" fill="#e3c17f"/>
+            </g>
+          ))}
+        </g>
+
+        {/* Locomotive boiler */}
+
+        <rect
+          x="465" y="125" width="285" height="82"
+          rx="34" fill="#075c4d" stroke="#c69a51" strokeWidth="5"
+        />
+
+        <path
+          d="M480 143 H720"
+          stroke="#d6ad69"
+          strokeWidth="5"
+        />
+
+        <path
+          d="M490 157 H710"
+          stroke="#8db4a3"
+          strokeWidth="3"
+          opacity="0.6"
+        />
+
+        {/* Boiler front */}
+
+        <circle
+          cx="742" cy="165" r="40"
+          fill="#164d42" stroke="#d2a45d" strokeWidth="6"
+        />
+
+        <circle
+          cx="742" cy="165" r="27"
+          fill="#e1b96f"
+        />
+
+        <circle
+          cx="742" cy="165" r="18"
+          fill="#fff0b5"
+        />
+
+        {/* Chimney */}
+
+        <rect x="625" y="85" width="32" height="55" fill="#243d37" stroke="#b88a4d" strokeWidth="4"/>
+        <rect x="618" y="81" width="46" height="10" rx="3" fill="#b88a4d"/>
+
+        {/* Driver cabin */}
+
+        <rect
+          x="500" y="85" width="105" height="67"
+          rx="8" fill="#075c4d" stroke="#c69a51" strokeWidth="5"
+        />
+
+        <rect x="516" y="99" width="30" height="28" rx="4" fill="#b8d7d1"/>
+        <rect x="555" y="99" width="30" height="28" rx="4" fill="#b8d7d1"/>
+
+        {/* Front cowcatcher */}
+
+        <path
+          d="M750 193 L810 220 L750 220 Z"
+          fill="#b64c35"
+          stroke="#d3a15a"
+          strokeWidth="4"
+        />
+
+        {/* Connecting rods */}
+
+        <path
+          d="M510 220 L650 220 L720 220"
+          stroke="#d6b06c"
+          strokeWidth="5"
+          fill="none"
+        />
+
+        {/* Engine wheels */}
+
+        {[520, 600, 690].map((x) => (
+          <g key={x} className="train-wheel">
+            <circle
+              cx={x} cy="215" r="27"
+              fill="#263b35"
+              stroke="#d0a45c"
+              strokeWidth="6"
+            />
+            <circle
+              cx={x} cy="215" r="17"
+              fill="none"
+              stroke="#d0a45c"
+              strokeWidth="3"
+            />
+            <circle
+              cx={x} cy="215" r="5"
+              fill="#e5c17b"
+            />
+          </g>
+        ))}
+
+        {/* Headlight */}
+
+        <circle cx="785" cy="150" r="10" fill="#ffe6a2" stroke="#d3a15a" strokeWidth="4"/>
+
+      </g>
+
+    </svg>
+
+  </div>
+
+</div>
+
+
+{/* ASSESSMENT ANALYTICS */}
+
+<div className="dashboard-panel assessment-panel analytics-panel">
+
+  <div className="panel-heading">
+    <div>
+      <h2>Assessment Analytics</h2>
+      <p>Track your career assessment performance</p>
+    </div>
+
+    <div className="panel-heading-icon">
+      <TrendingUp size={20} />
+    </div>
+  </div>
+
+
+
+  
+  {/* ANALYTICS SUMMARY */}
+
+  <div className="analytics-summary">
+
+    <div className="analytics-summary-item">
+      <span>Total Attempts</span>
+      <strong>{assessmentHistory.length}</strong>
+    </div>
+
+    <div className="analytics-summary-item">
+      <span>Average Score</span>
+      <strong>{analyticsData.length ? `${averageScore}%` : "—"}</strong>
+    </div>
+
+    <div className="analytics-summary-item">
+      <span>Highest Score</span>
+      <strong>{analyticsData.length ? `${highestScore}%` : "—"}</strong>
+    </div>
+
+  </div>
+
+  {/* SCORE TREND */}
+
+  <div className="analytics-chart-section">
+
+    <div className="analytics-chart-heading">
+      <div>
+        <h3>Performance Trend</h3>
+        <span>Your assessment score progression</span>
+      </div>
+
+      {analyticsData.length > 0 && (
+        <span className="analytics-trend-badge">
+          {scoreImprovement > 0
+            ? `+${scoreImprovement}%`
+            : `${scoreImprovement}%`}
+        </span>
+      )}
+    </div>
+
+    {analyticsData.length > 0 ? (
+
+      <>
+        <div className="analytics-chart">
+
+          <svg
+            viewBox={`0 0 ${chartWidth} ${chartHeight}`}
+            preserveAspectRatio="none"
+          >
+
+            <defs>
+              <linearGradient
+                id="analyticsGradient"
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="1"
+              >
+                <stop
+                  offset="0%"
+                  stopColor="#6558C8"
+                  stopOpacity="0.25"
+                />
+
+                <stop
+                  offset="100%"
+                  stopColor="#6558C8"
+                  stopOpacity="0"
+                />
+              </linearGradient>
+            </defs>
+
+            {[0, 25, 50, 75, 100].map((value) => {
+              const y =
+                chartHeight -
+                chartPadding -
+                (value / 100) *
+                  (chartHeight - chartPadding * 2);
+
+              return (
+                <g key={value}>
+                  <line
+                    x1={chartPadding}
+                    y1={y}
+                    x2={chartWidth - chartPadding}
+                    y2={y}
+                    stroke="#E8E5FA"
+                    strokeDasharray="4 5"
+                  />
+
+                  <text
+                    x="0"
+                    y={y + 4}
+                    fontSize="11"
+                    fill="#8ba4a1"
+                  >
+                    {value}
+                  </text>
+                </g>
+              );
+            })}
+
+            {chartPoints.length > 1 && (
+              <polygon
+                points={`${chartPoints[0].x},${chartHeight - chartPadding} ${chartLine} ${chartPoints[chartPoints.length - 1].x},${chartHeight - chartPadding}`}
+                fill="url(#analyticsGradient)"
+              />
+            )}
+
+            {chartPoints.length > 1 && (
+              <polyline
+                points={chartLine}
+                fill="none"
+                stroke="#6558C8"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            )}
+
+            {chartPoints.map((point) => (
+              <g
+                key={point.attempt_id}
+                onClick={() =>
+                  setSelectedAnalyticsAttempt(point.attempt_id)
+                }
+                style={{ cursor: "pointer" }}
+              >
+                <circle
+                  cx={point.x}
+                  cy={point.y}
+                  r="11"
+                  fill="transparent"
+                />
+
+                <circle
+                  cx={point.x}
+                  cy={point.y}
+                  r={
+                    selectedAttempt?.attempt_id === point.attempt_id
+                      ? 7
+                      : 5
+                  }
+                  fill="#ffffff"
+                  stroke="#0d9488"
+                  strokeWidth="3"
+                />
+              </g>
+            ))}
+
+          </svg>
+
+        </div>
+
+        <div className="analytics-chart-labels">
+          <span>First Attempt</span>
+          <span>Latest Attempt</span>
+        </div>
+
+        {/* SELECTED ATTEMPT DETAILS */}
+
+        <div className="analytics-selected-result">
+
+          <div>
+            <span>Selected Assessment</span>
+
+            <strong>
+              Attempt {analyticsData.findIndex(
+                (a) => a.attempt_id === selectedAttempt?.attempt_id
+              ) + 1}
+            </strong>
+          </div>
+
+          <div className="analytics-selected-score">
+            <strong>{selectedAttempt?.score}%</strong>
+            <span>Score</span>
+          </div>
+
+        </div>
+
+      </>
+
+    ) : (
+
+      <div className="analytics-empty">
+        <ChartNoAxesCombined size={30} />
+        <strong>No performance data yet</strong>
+        <span>Complete an assessment to view your score trend.</span>
+      </div>
+
+    )}
+
+  </div>
+
+</div>
+</section>
 
-          {/* =================================================
-              MIDDLE
-          ================================================= */}
-
-          <section className="dashboard-middle-grid">
-
-
-            {/* PROGRESS */}
-
-            <div className="dashboard-panel progress-panel">
-
-              <div className="panel-heading">
-
-                <div>
-
-                  <h2>
-                    Progress Overview
-                  </h2>
-
-                  <p>
-                    Track your career development journey
-                  </p>
-
-                </div>
-
-
-                <div className="panel-heading-icon">
-
-                  <TrendingUp size={20} />
-
-                </div>
-
-              </div>
-
-
-              <div className="progress-content">
-
-
-                {/* PROFILE */}
-
-                <div className="progress-row">
-
-                  <div className="progress-label">
-
-                    <span>
-                      Profile Completion
-                    </span>
-
-                    <strong>
-                      {dashboardData.completion}%
-                    </strong>
-
-                  </div>
-
-
-                  <div className="progress-track">
-
-                    <div
-                      className="progress-fill"
-                      style={{
-                        width:
-                          `${dashboardData.completion}%`
-                      }}
-                    />
-
-                  </div>
-
-                </div>
-
-
-                {/* ASSESSMENT */}
-
-                <div className="progress-row">
-
-                  <div className="progress-label">
-
-                    <span>
-                      Career Assessment
-                    </span>
-
-                    <strong>
-                      {dashboardData.hasAssessment
-                        ? "100%"
-                        : "0%"}
-                    </strong>
-
-                  </div>
-
-
-                  <div className="progress-track">
-
-                    <div
-                      className="progress-fill"
-                      style={{
-                        width:
-                          dashboardData.hasAssessment
-                            ? "100%"
-                            : "0%"
-                      }}
-                    />
-
-                  </div>
-
-                </div>
-
-
-                {/* CAREER MATCHING */}
-
-                <div className="progress-row">
-
-                  <div className="progress-label">
-
-                    <span>
-                      Career Matching
-                    </span>
-
-                    <strong>
-                      {dashboardData.recommendedCareer
-                        ? "100%"
-                        : "0%"}
-                    </strong>
-
-                  </div>
-
-
-                  <div className="progress-track">
-
-                    <div
-                      className="progress-fill"
-                      style={{
-                        width:
-                          dashboardData.recommendedCareer
-                            ? "100%"
-                            : "0%"
-                      }}
-                    />
-
-                  </div>
-
-                </div>
-
-              </div>
-
-            </div>
-
-
-            {/* LAST ASSESSMENT */}
-
-            <div className="dashboard-panel assessment-panel">
-
-              <div className="panel-heading">
-
-                <div>
-
-                  <h2>
-                    Last Assessment
-                  </h2>
-
-                  <p>
-                    Your latest career assessment
-                  </p>
-
-                </div>
-
-
-                <div className="panel-heading-icon">
-
-                  <CalendarDays size={20} />
-
-                </div>
-
-              </div>
-
-
-              <div className="last-assessment-content">
-
-                {dashboardData.lastAssessment ? (
-
-                  <>
-
-                    <div className="assessment-date">
-
-                      <CalendarDays size={30} />
-
-                      <div>
-
-                        <strong>
-                          {dashboardData.lastAssessment}
-                        </strong>
-
-                        <span>
-                          Completed
-                        </span>
-
-                      </div>
-
-                    </div>
-
-
-                    <button
-                      className="secondary-action"
-                      onClick={() =>
-                        navigate("/assessment")
-                      }
-                    >
-
-                      View Assessment
-
-                      <ArrowRight size={17} />
-
-                    </button>
-
-                  </>
-
-                ) : (
-
-                  <div className="empty-assessment">
-
-                    <div className="empty-assessment-icon">
-
-                      <ClipboardCheck size={27} />
-
-                    </div>
-
-
-                    <strong>
-                      No assessment yet
-                    </strong>
-
-
-                    <span>
-                      Complete your first assessment
-                      to discover your career direction.
-                    </span>
-
-                  </div>
-
-                )}
-
-              </div>
-
-            </div>
-
-          </section>
 
 
           {/* =================================================
@@ -1494,134 +2076,6 @@ const unreadCount =
               <ArrowRight size={19} />
 
             </button>
-
-          </section>
-
-
-          {/* =================================================
-              QUICK ACCESS
-          ================================================= */}
-
-          <section className="quick-access-section">
-
-
-            <div className="quick-access-heading">
-
-              <h2>
-                Quick Access
-              </h2>
-
-              <span>
-                Explore CMS →
-              </span>
-
-            </div>
-
-
-            <div className="quick-access-grid">
-
-
-              {/* ASSESSMENT */}
-
-              <button
-                className="quick-card"
-                onClick={() =>
-                  navigate("/assessment")
-                }
-              >
-
-                <div className="quick-card-icon">
-
-                  <ClipboardCheck size={22} />
-
-                </div>
-
-
-                <div>
-
-                  <strong>
-                    Career Assessment
-                  </strong>
-
-                  <span>
-                    Start or continue assessment
-                  </span>
-
-                </div>
-
-
-                <ArrowRight size={18} />
-
-              </button>
-
-
-              {/* RECOMMENDATION */}
-
-<button
-  className="quick-card"
-  onClick={() => {
-    if (attemptId) {
-      navigate(`/recommendation/${attemptId}`);
-    } else {
-      alert("Please complete your assessment first.");
-    }
-  }}
->
-  <div className="quick-card-icon">
-    <Target size={22} />
-  </div>
-
-  <div>
-    <strong>
-      Career Recommendations
-    </strong>
-
-    <span>
-      View your matched careers
-    </span>
-  </div>
-
-  <ArrowRight size={18} />
-</button>
-
-
-              {/* SKILL GAP */}
-
-              <button
-                className="quick-card"
-                onClick={() =>
-                  alert(
-                    "Skill Gap Analysis will be available soon."
-                  )
-                }
-              >
-
-                <div className="quick-card-icon">
-
-                  <ChartNoAxesCombined size={22} />
-
-                </div>
-
-
-                <div>
-
-                  <strong>
-                    Skill Gap Analysis
-                  </strong>
-
-                  <span>
-                    Identify areas to improve
-                  </span>
-
-                </div>
-
-
-                <ArrowRight size={18} />
-
-              </button>
-
-
-            </div>
 
           </section>
 

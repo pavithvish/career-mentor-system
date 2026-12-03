@@ -1,3 +1,4 @@
+
 import os
 import uuid
 
@@ -17,9 +18,15 @@ from app.services.student_service import StudentService
 
 from app.schemas.student import StudentResponse
 
-from app.auth.dependencies import get_current_student
+from app.auth.dependencies import (
+    get_current_student,
+    get_current_admin
+)
 
 from app.models.student import Student
+from app.models.admin import Admin
+
+from app.services.student_service import StudentService
 
 
 router = APIRouter(
@@ -29,7 +36,7 @@ router = APIRouter(
 
 
 # ============================================================
-# GET ALL STUDENTS
+# GET ALL STUDENTS - ADMIN ONLY
 # ============================================================
 
 @router.get(
@@ -37,7 +44,8 @@ router = APIRouter(
     response_model=list[StudentResponse]
 )
 def read_students(
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_admin: Admin = Depends(get_current_admin)
 ):
 
     return StudentService.get_all_students(db)
@@ -59,6 +67,19 @@ def get_current_student_profile(
 
     return current_student
 
+# ============================================================
+# GET CURRENT STUDENT PROFILE COMPLETION
+# ============================================================
+
+@router.get("/profile-completion")
+def get_my_profile_completion(
+    db: Session = Depends(get_db),
+    current_student: Student = Depends(get_current_student)
+):
+    return StudentService.get_profile_completion(
+        db,
+        current_student
+    )
 
 # ============================================================
 # UPLOAD / CHANGE PROFILE IMAGE
@@ -79,7 +100,7 @@ async def upload_profile_image(
 ):
 
     # --------------------------------------------------------
-    # Check file type
+    # CHECK FILE TYPE
     # --------------------------------------------------------
 
     allowed_types = {
@@ -95,9 +116,8 @@ async def upload_profile_image(
             detail="Only JPG, PNG and WEBP images are allowed."
         )
 
-
     # --------------------------------------------------------
-    # Create upload folder
+    # CREATE UPLOAD FOLDER
     # --------------------------------------------------------
 
     upload_directory = "uploads/profile_images"
@@ -107,9 +127,8 @@ async def upload_profile_image(
         exist_ok=True
     )
 
-
     # --------------------------------------------------------
-    # Create unique filename
+    # CREATE UNIQUE FILENAME
     # --------------------------------------------------------
 
     extension = os.path.splitext(
@@ -122,15 +141,13 @@ async def upload_profile_image(
         f"{extension}"
     )
 
-
     file_path = os.path.join(
         upload_directory,
         filename
     )
 
-
     # --------------------------------------------------------
-    # Save image
+    # SAVE IMAGE
     # --------------------------------------------------------
 
     try:
@@ -158,9 +175,8 @@ async def upload_profile_image(
             detail="Unable to save profile image."
         )
 
-
     # --------------------------------------------------------
-    # Store path in database
+    # STORE PATH IN DATABASE
     # --------------------------------------------------------
 
     image_url = (

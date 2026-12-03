@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import "./Result.css";
-
+import { useParams } from "react-router-dom";
 
 /* ============================================================
    RESULTS PAGE
@@ -14,6 +14,63 @@ function ResultsPage({
   clearHistorical,
 }) {
 
+    const { attemptId } = useParams();
+
+  const [fetchedResult, setFetchedResult] = useState(null);
+  const [loadingResult, setLoadingResult] = useState(false);
+  const [resultError, setResultError] = useState("");
+
+  const activeResult = result || fetchedResult;
+    useEffect(() => {
+    if (!attemptId || result) return;
+
+    const fetchResult = async () => {
+      try {
+        setLoadingResult(true);
+        setResultError("");
+
+        const token =
+          localStorage.getItem("access_token") ||
+          localStorage.getItem("accessToken") ||
+          localStorage.getItem("token");
+
+        if (!token) {
+          throw new Error("Login session not found. Please log in again.");
+        }
+
+        const response = await fetch(
+          `http://127.0.0.1:8000/results/${attemptId}`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(
+            errorData.detail || `Failed to load result (${response.status})`
+          );
+        }
+
+        const data = await response.json();
+
+        if (data.message === "Result not found") {
+          throw new Error("No result found for this assessment.");
+        }
+
+        setFetchedResult(data);
+      } catch (error) {
+        console.error("Result loading error:", error);
+        setResultError(error.message);
+      } finally {
+        setLoadingResult(false);
+      }
+    };
+
+    fetchResult();
+  }, [attemptId, result]);
   /* ==========================================================
      STATE
      ========================================================== */
@@ -29,35 +86,40 @@ function ResultsPage({
      NORMALISE RESULT DATA
      Supports both DSS response and GET /results/{attempt_id}
      ============================================================ */
+const technicalRaw =
+  activeResult?.technical_score ??
+  activeResult?.orientation?.technical ??
+  0;
 
-  const technicalRaw =
-    result?.technical_score ??
-    result?.orientation?.technical ??
-    0;
+const managementRaw =
+  activeResult?.management_score ??
+  activeResult?.orientation?.management ??
+  0;
 
-  const managementRaw =
-    result?.management_score ??
-    result?.orientation?.management ??
-    0;
 
   const totalOrientation =
     Number(technicalRaw) + Number(managementRaw);
 
-  const orientation = {
-    technical:
-      totalOrientation > 0
-        ? (Number(technicalRaw) / totalOrientation) * 100
-        : 0,
+  
+    const orientation = {
+  technical:
+    totalOrientation > 0
+      ? Number(
+          ((Number(technicalRaw) / totalOrientation) * 100).toFixed(2)
+        )
+      : 0,
 
-    management:
-      totalOrientation > 0
-        ? (Number(managementRaw) / totalOrientation) * 100
-        : 0,
-  };
+  management:
+    totalOrientation > 0
+      ? Number(
+          ((Number(managementRaw) / totalOrientation) * 100).toFixed(2)
+        )
+      : 0,
+};
 
   const rawCompetencies =
-    result?.competencyScores ??
-    result?.competencies ??
+    activeResult?.competencyScores ??
+    activeResult?.competencies ??
     {};
 
   const competencyScores =
@@ -70,9 +132,9 @@ function ResultsPage({
         )
       : rawCompetencies;
 
-  const rawCareers =
-    result?.careers ??
-    result?.top_careers ??
+   const rawCareers =
+    activeResult?.careers ??
+    activeResult?.top_careers ??
     [];
 
   const careers = Array.isArray(rawCareers)
@@ -200,7 +262,9 @@ function ResultsPage({
 
   }, [result]);
 
-
+const topSuitability = top
+  ? safeNumber(top.suitability)
+  : 0;
   /* ==========================================================
      ANIMATION 2
      SCORE COUNTER
@@ -213,12 +277,7 @@ function ResultsPage({
       return undefined;
     }
 
-    const target =
-      Math.round(
-        safeNumber(
-          top.suitability
-        )
-      );
+const target = topSuitability;
 
     const duration = 1100;
 
@@ -250,12 +309,9 @@ function ResultsPage({
         );
 
 
-      setAnimatedScore(
-        Math.round(
-          target *
-          eased
-        )
-      );
+    setAnimatedScore(
+  Number((target * eased).toFixed(2))
+);
 
 
       if (progress < 1) {
@@ -286,7 +342,7 @@ function ResultsPage({
 
     };
 
-  }, [top]);
+ }, [topSuitability]);
 
 
   /* ==========================================================
@@ -435,18 +491,15 @@ function ResultsPage({
      DATE
      ========================================================== */
 
-  const formattedDate =
-    result?.date
+    const formattedDate =
+    activeResult?.attempt_date || activeResult?.date
       ? new Date(
-          result.date
-        ).toLocaleDateString(
-          "en-GB",
-          {
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-          }
-        )
+          activeResult.attempt_date || activeResult.date
+        ).toLocaleDateString("en-GB", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        })
       : null;
 
 
@@ -537,66 +590,45 @@ function ResultsPage({
   /* ==========================================================
      EMPTY RESULT
      ========================================================== */
+  /* ==========================================================
+     EMPTY RESULT
+     ========================================================== */
 
-  if (!result) {
-
+  if (!loadingResult && !resultError && !activeResult) {
     return (
+      <section className="results-page">
+        <div className="results-empty">
 
-      <section
-        className="results-page"
-      >
-
-        <div
-          className="results-empty"
-        >
-
-          <div
-            className="results-empty-icon"
-          >
+          <div className="results-empty-icon">
             ✦
           </div>
-
 
           <div className="eyebrow">
             ASSESSMENT RESULTS
           </div>
 
-
-          <h1
-            className="results-empty-title"
-          >
+          <h1 className="results-empty-title">
             Your career recommendation
           </h1>
 
-
-          <p
-            className="results-empty-text"
-          >
+          <p className="results-empty-text">
             Complete your career assessment
             to discover career paths that match
             your competencies and workplace
             orientation.
           </p>
 
-
           <button
             className="btn result-primary-btn"
-            onClick={() =>
-              go &&
-              go("assessment")
-            }
+            onClick={() => go && go("assessment")}
           >
             Start assessment →
           </button>
 
         </div>
-
       </section>
-
     );
-
   }
-
 
   /* ==========================================================
      MAIN RESULT
@@ -984,6 +1016,179 @@ function ResultsPage({
 
       </div>
 
+      {/* ======================================================
+          TOP CAREERS
+      ====================================================== */}
+
+      <div
+        className="result-section-heading career-heading"
+      >
+
+        <div>
+
+          <span>
+            YOUR BEST MATCHES
+          </span>
+
+          <h2>
+            Top career recommendations
+          </h2>
+
+        </div>
+
+        <p>
+          Ranked by the DSS suitability calculation.
+        </p>
+
+      </div>
+
+
+      <div
+        className="result-career-grid"
+      >
+
+        {[top, second, third]
+          .filter(Boolean)
+          .map(
+            (
+              career,
+              index
+            ) => (
+
+              <article
+                className={`${getCareerClass(
+                  index
+                )} ${
+                  visible
+                    ? "career-card-visible"
+                    : ""
+                }`}
+                key={
+                  getCareerId(
+                    career
+                  ) ??
+                  `${career.name}-${index}`
+                }
+                style={{
+                  "--card-delay":
+                    `${index * 140}ms`,
+                }}
+              >
+
+                <div
+                  className="career-card-top"
+                >
+
+                  <span
+                    className="career-rank"
+                  >
+
+                    {index === 0
+                      ? "🏆"
+                      : index === 1
+                      ? "🥈"
+                      : "🥉"}
+
+                  </span>
+
+
+                  <span
+                    className="career-match-label"
+                  >
+                    #{index + 1}{" "}
+                    {getCareerLabel(
+                      index
+                    )}
+                  </span>
+
+                </div>
+
+
+                <h3>
+                  {career.name ||
+                    "Career"}
+                </h3>
+
+
+                <p
+                  className="career-description"
+                >
+                  {career.blurb ||
+                    "This career matches your current competency profile."}
+                </p>
+
+
+                <div
+                  className="career-score"
+                >
+                  {career.suitability}%
+                </div>
+
+
+                <div
+                  className="career-score-label"
+                >
+                  DSS suitability
+                </div>
+
+
+                <div
+                  className="result-progress career-progress"
+                >
+
+                  <i
+                    style={{
+                      width: visible
+                        ? `${career.suitability}%`
+                        : "0%",
+                    }}
+                  />
+
+                </div>
+
+
+                <div
+                  className="career-card-footer"
+                >
+
+                  <span
+                    className={`badge ${getConfidenceClass(
+                      getConfidence(
+                        career
+                      )
+                    )}`}
+                  >
+                    {getConfidence(
+                      career
+                    )}
+                  </span>
+
+
+                  <button
+                    className={
+                      index === 0
+                        ? "btn career-view-btn"
+                        : "btn secondary career-view-btn"
+                    }
+                    onClick={() =>
+                      viewCareer(
+                        career
+                      )
+                    }
+                  >
+                    View full analysis →
+                  </button>
+
+                </div>
+
+              </article>
+
+            )
+          )}
+
+      </div>
+
+
 
       {/* ======================================================
           ORIENTATION
@@ -1323,179 +1528,7 @@ function ResultsPage({
       </div>
 
 
-      {/* ======================================================
-          TOP CAREERS
-      ====================================================== */}
-
-      <div
-        className="result-section-heading career-heading"
-      >
-
-        <div>
-
-          <span>
-            YOUR BEST MATCHES
-          </span>
-
-          <h2>
-            Top career recommendations
-          </h2>
-
-        </div>
-
-        <p>
-          Ranked by the DSS suitability calculation.
-        </p>
-
-      </div>
-
-
-      <div
-        className="result-career-grid"
-      >
-
-        {[top, second, third]
-          .filter(Boolean)
-          .map(
-            (
-              career,
-              index
-            ) => (
-
-              <article
-                className={`${getCareerClass(
-                  index
-                )} ${
-                  visible
-                    ? "career-card-visible"
-                    : ""
-                }`}
-                key={
-                  getCareerId(
-                    career
-                  ) ??
-                  `${career.name}-${index}`
-                }
-                style={{
-                  "--card-delay":
-                    `${index * 140}ms`,
-                }}
-              >
-
-                <div
-                  className="career-card-top"
-                >
-
-                  <span
-                    className="career-rank"
-                  >
-
-                    {index === 0
-                      ? "🏆"
-                      : index === 1
-                      ? "🥈"
-                      : "🥉"}
-
-                  </span>
-
-
-                  <span
-                    className="career-match-label"
-                  >
-                    #{index + 1}{" "}
-                    {getCareerLabel(
-                      index
-                    )}
-                  </span>
-
-                </div>
-
-
-                <h3>
-                  {career.name ||
-                    "Career"}
-                </h3>
-
-
-                <p
-                  className="career-description"
-                >
-                  {career.blurb ||
-                    "This career matches your current competency profile."}
-                </p>
-
-
-                <div
-                  className="career-score"
-                >
-                  {career.suitability}%
-                </div>
-
-
-                <div
-                  className="career-score-label"
-                >
-                  DSS suitability
-                </div>
-
-
-                <div
-                  className="result-progress career-progress"
-                >
-
-                  <i
-                    style={{
-                      width: visible
-                        ? `${career.suitability}%`
-                        : "0%",
-                    }}
-                  />
-
-                </div>
-
-
-                <div
-                  className="career-card-footer"
-                >
-
-                  <span
-                    className={`badge ${getConfidenceClass(
-                      getConfidence(
-                        career
-                      )
-                    )}`}
-                  >
-                    {getConfidence(
-                      career
-                    )}
-                  </span>
-
-
-                  <button
-                    className={
-                      index === 0
-                        ? "btn career-view-btn"
-                        : "btn secondary career-view-btn"
-                    }
-                    onClick={() =>
-                      viewCareer(
-                        career
-                      )
-                    }
-                  >
-                    View full analysis →
-                  </button>
-
-                </div>
-
-              </article>
-
-            )
-          )}
-
-      </div>
-
-
+  
       {/* ======================================================
           ALL CAREERS
       ====================================================== */}

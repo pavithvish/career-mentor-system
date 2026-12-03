@@ -42,7 +42,6 @@ class AssessmentAttemptService:
         attempt_id: int,
         attempt: AssessmentAttemptUpdate
     ):
-
         db_attempt = AssessmentAttemptRepository.get_by_id(
             db,
             attempt_id
@@ -62,7 +61,6 @@ class AssessmentAttemptService:
         db: Session,
         attempt_id: int
     ):
-
         db_attempt = AssessmentAttemptRepository.get_by_id(
             db,
             attempt_id
@@ -71,9 +69,17 @@ class AssessmentAttemptService:
         if db_attempt is None:
             return False
 
-        AssessmentAttemptRepository.delete(
+        return AssessmentAttemptRepository.delete(
             db,
             db_attempt
         )
 
-        return True
+    @staticmethod
+    def get_completed_by_student(
+        db: Session,
+        student_id: int
+    ):
+        return AssessmentAttemptRepository.get_completed_by_student(
+            db,
+            student_id
+        )

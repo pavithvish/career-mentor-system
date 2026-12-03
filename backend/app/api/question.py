@@ -1,17 +1,17 @@
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.auth.dependencies import get_current_student
 from app.database.connection import get_db
-
-from app.services.question_service import (
-    QuestionService
-)
-
+from app.services.question_service import QuestionService
 from app.schemas.question import (
     QuestionCreate,
     QuestionUpdate,
     QuestionResponse
 )
+
+from app.models import StudentSkill, Project, StudentCertification
 
 
 router = APIRouter(
@@ -31,14 +31,68 @@ router = APIRouter(
 def get_questions(
     db: Session = Depends(get_db)
 ):
-
-    return QuestionService.get_all_questions(
-        db
-    )
+    return QuestionService.get_all_questions(db)
 
 
 # ============================================================
-# GET RANDOM ASSESSMENT QUESTIONS
+# CHECK CAREER PROFILE REQUIREMENTS
+# ============================================================
+
+def validate_career_profile(db: Session, student_id: int):
+
+    skill_count = db.query(StudentSkill).filter(
+        StudentSkill.student_id == student_id
+    ).count()
+
+    project_count = db.query(Project).filter(
+        Project.student_id == student_id
+    ).count()
+
+    certification_count = db.query(StudentCertification).filter(
+        StudentCertification.student_id == student_id
+    ).count()
+
+    print("========== CAREER PROFILE VALIDATION ==========")
+    print("Student ID:", student_id)
+    print("Skills:", skill_count)
+    print("Projects:", project_count)
+    print("Certifications:", certification_count)
+    print("================================================")
+
+    missing_requirements = []
+
+    if skill_count < 5:
+        missing_requirements.append(
+            f"At least 5 skills required (currently {skill_count})"
+        )
+
+    if project_count < 1:
+        missing_requirements.append(
+            f"At least 1 project required (currently {project_count})"
+        )
+
+    if certification_count < 1:
+        missing_requirements.append(
+            f"At least 1 certification required (currently {certification_count})"
+        )
+
+    if missing_requirements:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "message": "Please complete your Career Profile before starting the assessment.",
+                "missing_requirements": missing_requirements,
+                "current_profile": {
+                    "skills": skill_count,
+                    "projects": project_count,
+                    "certifications": certification_count
+                }
+            }
+        )
+
+
+# ============================================================
+# GET PROFILE-BASED ASSESSMENT QUESTIONS
 # ============================================================
 
 @router.get(
@@ -46,21 +100,29 @@ def get_questions(
     response_model=list[QuestionResponse]
 )
 def get_assessment_questions(
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_student=Depends(get_current_student)
 ):
 
+    student_id = current_student.student_id
+
+    # Always validate the database profile first
+    validate_career_profile(db, student_id)
+
+    # Generate assessment questions only after validation
     questions = QuestionService.get_random_assessment_questions(
         db,
+        student_id,
         30
     )
 
     if questions is None:
-
         raise HTTPException(
             status_code=400,
             detail=(
-                "Not enough active questions available. "
-                "The assessment requires 30 active questions."
+                "Unable to generate your assessment. "
+                "There are not enough questions matching "
+                "your Career Profile."
             )
         )
 
@@ -86,7 +148,6 @@ def get_question(
     )
 
     if question is None:
-
         raise HTTPException(
             status_code=404,
             detail="Question not found."
@@ -107,11 +168,7 @@ def create_question(
     question: QuestionCreate,
     db: Session = Depends(get_db)
 ):
-
-    return QuestionService.create_question(
-        db,
-        question
-    )
+    return QuestionService.create_question(db, question)
 
 
 # ============================================================
@@ -135,7 +192,6 @@ def update_question(
     )
 
     if updated_question is None:
-
         raise HTTPException(
             status_code=404,
             detail="Question not found."
@@ -148,9 +204,7 @@ def update_question(
 # DELETE QUESTION
 # ============================================================
 
-@router.delete(
-    "/{question_id}"
-)
+@router.delete("/{question_id}")
 def delete_question(
     question_id: int,
     db: Session = Depends(get_db)
@@ -162,7 +216,6 @@ def delete_question(
     )
 
     if not deleted:
-
         raise HTTPException(
             status_code=404,
             detail="Question not found."

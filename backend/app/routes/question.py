@@ -1,6 +1,8 @@
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.auth.dependencies import get_current_student
 from app.database.connection import get_db
 from app.services.question_service import QuestionService
 from app.schemas.question import (
@@ -27,41 +29,85 @@ router = APIRouter(
 def get_questions(
     db: Session = Depends(get_db)
 ):
-
-    return QuestionService.get_all_questions(
-        db
-    )
+    return QuestionService.get_all_questions(db)
 
 
 # ============================================================
-# GET RANDOM ASSESSMENT QUESTIONS
+# CHECK CAREER PROFILE REQUIREMENTS
 # ============================================================
 
+def validate_career_profile(current_student):
+
+    skill_count = len(current_student.skills)
+    project_count = len(current_student.projects)
+    certification_count = len(current_student.certifications)
+
+    missing_requirements = []
+
+    if skill_count < 5:
+        missing_requirements.append(
+            f"at least 5 skills (currently {skill_count})"
+        )
+
+    if project_count < 1:
+        missing_requirements.append(
+            f"at least 1 project (currently {project_count})"
+        )
+
+    if certification_count < 1:
+        missing_requirements.append(
+            f"at least 1 certification (currently {certification_count})"
+        )
+
+    if missing_requirements:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "message": "Please complete your Career Profile before starting the assessment.",
+                "missing_requirements": missing_requirements,
+                "current_profile": {
+                    "skills": skill_count,
+                    "projects": project_count,
+                    "certifications": certification_count
+                }
+            }
+        )
+
+
+# ============================================================
+# GET PROFILE-BASED ASSESSMENT QUESTIONS
+# ============================================================
 @router.get(
     "/assessment",
     response_model=list[QuestionResponse]
 )
 def get_assessment_questions(
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_student=Depends(get_current_student)
 ):
+    print("========== ASSESSMENT ROUTER DEBUG ==========")
+    print("Student ID:", current_student.student_id)
+    print("Skills:", len(current_student.skills))
+    print("Projects:", len(current_student.projects))
+    print("Certifications:", len(current_student.certifications))
+    print("PROFILE VALIDATION IS RUNNING")
+    print("=============================================")
+
+    validate_career_profile(current_student)
+
     questions = QuestionService.get_random_assessment_questions(
         db,
+        current_student.student_id,
         30
     )
 
     if questions is None:
         raise HTTPException(
             status_code=400,
-            detail=(
-                "Unable to generate the assessment. "
-                "The system requires 10 active Section A questions "
-                "and 20 active Section B questions, with "
-                "2 questions for each of the 10 competencies."
-            )
+            detail="Unable to generate profile-based assessment questions."
         )
 
     return questions
-
 # ============================================================
 # GET QUESTION BY ID
 # ============================================================
@@ -81,7 +127,6 @@ def get_question(
     )
 
     if question is None:
-
         raise HTTPException(
             status_code=404,
             detail="Question not found."
@@ -102,11 +147,7 @@ def create_question(
     question: QuestionCreate,
     db: Session = Depends(get_db)
 ):
-
-    return QuestionService.create_question(
-        db,
-        question
-    )
+    return QuestionService.create_question(db, question)
 
 
 # ============================================================
@@ -130,7 +171,6 @@ def update_question(
     )
 
     if updated_question is None:
-
         raise HTTPException(
             status_code=404,
             detail="Question not found."
@@ -143,9 +183,7 @@ def update_question(
 # DELETE QUESTION
 # ============================================================
 
-@router.delete(
-    "/{question_id}"
-)
+@router.delete("/{question_id}")
 def delete_question(
     question_id: int,
     db: Session = Depends(get_db)
@@ -157,7 +195,6 @@ def delete_question(
     )
 
     if not deleted:
-
         raise HTTPException(
             status_code=404,
             detail="Question not found."

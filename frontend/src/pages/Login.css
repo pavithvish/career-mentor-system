@@ -1585,3 +1585,59 @@
     font-size: 12px;
   }
 }
+
+/* =========================================
+   ADMIN ACCESS LINK — STUDENT LOGIN
+   ========================================= */
+
+.admin-access {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 22px auto 0;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.68);
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.admin-access-link {
+  display: inline-flex;
+  align-items: center;
+  color: #45d8d0;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s ease, opacity 0.2s ease;
+}
+
+.admin-access-link:hover {
+  color: #ffffff;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.admin-access-link:focus-visible {
+  outline: 2px solid #45d8d0;
+  outline-offset: 4px;
+  border-radius: 3px;
+}
+
+
+/* Fix spacing on Admin Login */
+.admin-login-badge {
+  margin-top: 24px;
+  margin-bottom: 28px;
+}
+
+.admin-login-card .admin-login-badge + label,
+.admin-login-card .admin-login-badge + .form-group {
+  margin-top: 0;
+}
+
+.admin-login-card .admin-login-badge {
+  line-height: 1.5;
+}

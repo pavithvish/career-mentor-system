@@ -1,3 +1,4 @@
+
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import Login from "./pages/Login";
@@ -12,75 +13,96 @@ import Assessment from "./pages/Assessment";
 import Recommendation from "./pages/Recommendation";
 import Profile from "./pages/Profile";
 import CareerProfile from "./pages/CareerProfile";
+import CareerDetails from "./pages/CareerDetails";
+import SkillGapAnalysis from "./pages/SkillGapAnalysis";
+
+import AdminLogin from "./pages/AdminLogin";
+import AdminDashboard from "./pages/AdminDashboard";
+import AdminCareerManagement from "./pages/AdminCareerManagement";
+import AdminCompetencyManagement from "./pages/AdminCompetencyManagement";
+import AdminONetManagement from "./pages/AdminONetManagement";
 
 function App() {
   return (
     <BrowserRouter>
-
       <Routes>
 
+        {/* STUDENT AUTHENTICATION */}
+        <Route path="/" element={<Login />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+
+        {/* STUDENT DASHBOARD */}
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/settings" element={<Settings />} />
+
+        {/* STUDENT ASSESSMENT */}
+        <Route path="/assessment" element={<Assessment />} />
+        <Route path="/history/:studentId" element={<History />} />
+        <Route path="/result" element={<Result />} />
+<Route path="/result/:attemptId" element={<Result />} />
+
+        {/* CAREER MANAGEMENT */}
+        <Route path="/career-profile" element={<CareerProfile />} />
         <Route
-          path="/"
-          element={<Login />}
+          path="/recommendation"
+          element={<Recommendation />}
+        />
+        <Route
+          path="/career-explorer/:careerId"
+          element={<CareerDetails />}
+        />
+        <Route
+          path="/skill-gap-analysis/:attemptId"
+          element={<SkillGapAnalysis />}
+        />
+        <Route
+          path="/skill-gap-analysis"
+          element={<SkillGapAnalysis />}
         />
 
+        {/* ADMIN AUTHENTICATION */}
+        <Route path="/admin-login" element={<AdminLogin />} />
+
+        {/* ADMIN DASHBOARD */}
         <Route
-          path="/login"
-          element={<Login />}
+          path="/admin"
+          element={<AdminDashboard />}
         />
 
+        {/* ADMIN ASSESSMENT MANAGEMENT */}
         <Route
-          path="/register"
-          element={<Register />}
+          path="/admin-assessment-management"
+          element={
+            <AdminDashboard initialModule="assessment" />
+          }
         />
 
+        {/* ADMIN COMPETENCY MANAGEMENT */}
         <Route
-  path="/forgot-password"
-  element={<ForgotPassword />}
-/>
+          path="/admin-competency-management"
+          element={
+            <AdminDashboard initialModule="competency" />
+          }
+        />
 
+        {/* ADMIN CAREER MANAGEMENT */}
+           <Route
+      path="/admin-careers"
+  element={<AdminCareerManagement />}
+
+        />
+
+        {/* ADMIN O*NET DATA MANAGEMENT */}
 <Route
-  path="/reset-password"
-  element={<ResetPassword />}
+  path="/admin-onet"
+  element={<AdminONetManagement />}
 />
 
-        <Route
-          path="/dashboard"
-          element={<Dashboard />}
-        />
-
-        <Route
-          path="/profile"
-          element={<Profile />}
-        />
-
-      
-
-        <Route
-          path="/history/:studentId"
-          element={<History />}
-        />
-
-        <Route
-          path="/career-profile"
-          element={<CareerProfile />}
-        />
-        <Route
-          path="/assessment"
-          element={<Assessment />}
-        />
-          <Route
-                    path="/settings"
-                    element={<Settings />}
-                />
-
-
-   <Route
-  path="/recommendation"
-  element={<Recommendation />}
-/>
       </Routes>
-
     </BrowserRouter>
   );
 }

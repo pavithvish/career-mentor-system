@@ -22,6 +22,13 @@ class Notification(Base):
         index=True
     )
 
+    batch_id = Column(
+        Integer,
+        ForeignKey("notification_batch.batch_id"),
+        nullable=True,
+        index=True
+    )
+
     title = Column(
         String(150),
         nullable=False
@@ -50,7 +57,7 @@ class Notification(Base):
     )
 
     # ============================================================
-    # RELATIONSHIP
+    # RELATIONSHIPS
     # ============================================================
 
     student = relationship(
@@ -58,3 +65,7 @@ class Notification(Base):
         back_populates="notifications"
     )
 
+    batch = relationship(
+        "NotificationBatch",
+        back_populates="notifications"
+    )

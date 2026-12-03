@@ -18,6 +18,9 @@ from app.schemas.auth import (
 
 from app.services.auth_service import AuthService
 
+from datetime import datetime
+from app.models.student import Student
+from app.services.system_log_service import SystemLogService
 
 router = APIRouter(
     prefix="/auth",
@@ -37,6 +40,7 @@ def register_student(
     student: StudentCreate,
     db: Session = Depends(get_db)
 ):
+    print("========== REGISTER ENDPOINT CALLED ==========")
 
     new_student = AuthService.register_student(
         db,
@@ -44,101 +48,26 @@ def register_student(
     )
 
     if new_student is None:
-
+        print("Registration failed: Email already exists.")
         raise HTTPException(
             status_code=400,
             detail="Email already exists."
         )
 
+    print("========== STUDENT CREATED ==========")
+
+    SystemLogService.create_log(
+        db=db,
+        action="REGISTER",
+        category="AUTH",
+        description="A new student account was registered.",
+        status="SUCCESS",
+        actor_id=str(new_student.student_id),
+       actor_name=new_student.full_name,
+        actor_role="STUDENT"
+    )
+
+    print("========== REGISTER LOG SAVED ==========")
+
     return new_student
 
-
-# ============================================================
-# LOGIN
-# ============================================================
-
-@router.post(
-    "/login",
-    response_model=Token
-)
-def login_student(
-    form_data: OAuth2PasswordRequestForm = Depends(),
-    db: Session = Depends(get_db)
-):
-
-    token = AuthService.login_student(
-        db,
-        form_data.username,
-        form_data.password
-    )
-
-    if token is None:
-
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid email or password."
-        )
-
-    return token
-
-
-# ============================================================
-# FORGOT PASSWORD
-# ============================================================
-
-@router.post(
-    "/forgot-password"
-)
-def forgot_password(
-    request: ForgotPasswordRequest,
-    db: Session = Depends(get_db)
-):
-
-    email_sent = AuthService.forgot_password(
-        db,
-        request.email
-    )
-
-    if not email_sent:
-
-        raise HTTPException(
-            status_code=404,
-            detail="Email address not found or unable to send reset email."
-        )
-
-    return {
-        "message": (
-            "A password reset link has been sent "
-            "to your email address."
-        )
-    }
-
-
-# ============================================================
-# RESET PASSWORD
-# ============================================================
-
-@router.post(
-    "/reset-password"
-)
-def reset_password(
-    request: ResetPasswordRequest,
-    db: Session = Depends(get_db)
-):
-
-    success, message = AuthService.reset_password(
-        db,
-        request.token,
-        request.new_password
-    )
-
-    if not success:
-
-        raise HTTPException(
-            status_code=400,
-            detail=message
-        )
-
-    return {
-        "message": message
-    }

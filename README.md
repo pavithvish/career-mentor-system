@@ -114,11 +114,11 @@ The development process includes:
 
 Undergraduate students from the Faculty of Computing (FK), Universiti Malaysia Pahang Al-Sultan Abdullah (UMPSA).
 
-## Project Status
-
-**Currently in Development**
-
-Features are being implemented and integrated progressively.
+> **Project Status: Currently in Development**
+>
+> CMS (Career Mentor System) is an ongoing Final Year Project developed to support undergraduate students in identifying suitable career paths through performance-based assessments, career recommendations and skill gap analysis.
+>
+> Some modules are still being developed and improved. The repository will be updated as development progresses.
 
 ## Learning Outcomes
 

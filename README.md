@@ -45,8 +45,20 @@ Students can manage their career-related information, including:
 ### 5. Personalised Training Plan
 Provide recommended learning and development activities to help students improve their career readiness.
 
-### 6. Student Dashboard
-Provide an overview of career assessment progress, recommendations and development activities.
+### 6. Resume Builder
+
+A built-in resume creation feature that helps students generate professional resumes using their career profile information.
+
+Key functionalities include:
+- Create and customise resumes.
+- Use information from the student's career profile.
+- Organise skills, academic projects, working experience and certifications.
+- Generate a structured resume for job and internship applications.
+- Support students in presenting their qualifications and experiences professionally.
+
+### 7. Student Dashboard
+
+Provide an overview of career assessment progress, recommendations, development activities and career profile completion.
 
 ## Technology Stack
 

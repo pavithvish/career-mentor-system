@@ -22,21 +22,6 @@ onet_engine = create_engine(
     pool_pre_ping=True,
     echo=False,
 )
-#test the connection to the O*NET database and print the occupation count
-
-from sqlalchemy import text
-
-try:
-    with onet_engine.connect() as connection:
-        result = connection.execute(
-            text("SELECT COUNT(*) FROM occupation_data")
-        )
-        print("O*NET occupation count:", result.scalar())
-except Exception:
-    import logging
-    logging.exception("O*NET database connection test failed")
-
-
 
 # Search aliases only. Occupational descriptions and reference data
 # are retrieved from MySQL, not embedded in this file.

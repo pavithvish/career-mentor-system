@@ -33,27 +33,6 @@ onet_engine = create_engine(
 )
 
 
-# ============================================================
-# TEST DATABASE CONNECTION
-# ============================================================
-
-try:
-    with onet_engine.connect() as connection:
-
-        occupation_count = connection.execute(
-            text("SELECT COUNT(*) FROM occupation_data")
-        ).scalar()
-
-        job_title_count = connection.execute(
-            text("SELECT COUNT(*) FROM job_titles")
-        ).scalar()
-
-        print("O*NET occupations:", occupation_count)
-        print("O*NET job titles:", job_title_count)
-
-except Exception:
-    logging.exception("O*NET database connection test failed")
-
 
 # ============================================================
 # DATABASE RESULT HELPER

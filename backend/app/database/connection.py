@@ -15,7 +15,13 @@ DATABASE_URL = URL.create(
 
 engine = create_engine(
     DATABASE_URL,
-    echo=True
+    echo=True,
+     connect_args={
+        "ssl": {
+            "ca": settings.DB_SSL_CA
+        }
+     },
+    pool_pre_ping=True
 )
 
 SessionLocal = sessionmaker(

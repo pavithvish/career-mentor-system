@@ -113,7 +113,7 @@ function ResetPassword() {
     try {
 
       const response = await fetch(
-        "http://127.0.0.1:8000/auth/reset-password",
+        "https://career-mentor-system.onrender.com/auth/reset-password",
         {
           method: "POST",
 

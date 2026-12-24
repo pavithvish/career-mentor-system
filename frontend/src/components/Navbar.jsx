@@ -45,7 +45,7 @@ function Navbar() {
 
 
       const response = await fetch(
-        "http://127.0.0.1:8000/notifications",
+        "https://career-mentor-system.onrender.com/notifications",
         {
           method: "GET",
 

@@ -18,7 +18,7 @@ import { useNavigate } from "react-router-dom";
 import "./Settings.css";
 
 
-const API_BASE_URL = "http://127.0.0.1:8000";
+const API_BASE_URL = "https://career-mentor-system.onrender.com";
 
 
 function Settings() {

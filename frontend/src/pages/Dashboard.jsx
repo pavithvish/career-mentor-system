@@ -89,7 +89,7 @@ const [selectedAnalyticsAttempt, setSelectedAnalyticsAttempt] = useState(null);
 
 
        const response = await fetch(
-  "http://127.0.0.1:8000/students/me",
+  "https://career-mentor-system.onrender.com/students/me",
   {
     headers: {
       Authorization: `Bearer ${token}`
@@ -115,7 +115,7 @@ setStudent(currentStudent);
 // =====================================================
 
 const historyResponse = await fetch(
-  `http://127.0.0.1:8000/assessment-attempts/student/${currentStudent.student_id}/completed`,
+  `https://career-mentor-system.onrender.com/assessment-attempts/student/${currentStudent.student_id}/completed`,
   {
     headers: {
       Authorization: `Bearer ${token}`
@@ -132,7 +132,7 @@ if (historyResponse.ok) {
 
       try {
         const resultResponse = await fetch(
-          `http://127.0.0.1:8000/results/${attempt.attempt_id}`,
+          `https://career-mentor-system.onrender.com/results/${attempt.attempt_id}`,
           {
             headers: {
               Authorization: `Bearer ${token}`
@@ -169,7 +169,7 @@ if (historyResponse.ok) {
 
 // Load profile completion
 const completionResponse = await fetch(
-  "http://127.0.0.1:8000/students/profile-completion",
+  "https://career-mentor-system.onrender.com/students/profile-completion",
   {
     headers: {
       Authorization: `Bearer ${token}`
@@ -210,7 +210,7 @@ if (completionResponse.ok) {
         try {
 
           const resultResponse = await fetch(
-            "http://127.0.0.1:8000/results/latest",
+            "https://career-mentor-system.onrender.com/results/latest",
             {
               headers: {
                 Authorization: `Bearer ${token}`
@@ -346,7 +346,7 @@ useEffect(() => {
       }
 
       const response = await fetch(
-        "http://127.0.0.1:8000/notifications",
+        "https://career-mentor-system.onrender.com/notifications",
         {
           headers: {
             Authorization: `Bearer ${token}`

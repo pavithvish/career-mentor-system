@@ -39,7 +39,7 @@ function ResultsPage({
         }
 
         const response = await fetch(
-          `http://127.0.0.1:8000/results/${attemptId}`,
+          `https://career-mentor-system.onrender.com/results/${attemptId}`,
           {
             headers: {
               Authorization: `Bearer ${token}`,

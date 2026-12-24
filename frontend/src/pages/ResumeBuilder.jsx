@@ -13,7 +13,7 @@ import { saveAs } from "file-saver";
 import assessmentOwl from "../assets/assessment-owl.png";
 import "./ResumeBuilder.css";
 
-const API = "http://127.0.0.1:8000";
+const API = "https://career-mentor-system.onrender.com";
 
 const createEmptyResume = () => ({
     personal: {

@@ -40,7 +40,7 @@ function AdminLogin() {
       formData.append("password", password);
 
       const response = await fetch(
-        "http://127.0.0.1:8000/admins/login",
+        "https://career-mentor-system.onrender.com/admins/login",
         {
           method: "POST",
           headers: {
@@ -64,7 +64,7 @@ function AdminLogin() {
 
       // Verify the token before saving the Admin session.
       const verifyResponse = await fetch(
-        "http://127.0.0.1:8000/admins/me",
+        "https://career-mentor-system.onrender.com/admins/me",
         {
           method: "GET",
           headers: {

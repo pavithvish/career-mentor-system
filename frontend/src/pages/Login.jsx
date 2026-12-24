@@ -47,7 +47,7 @@ function Login() {
       formData.append("password", password);
 
       const response = await fetch(
-        "http://127.0.0.1:8000/auth/login",
+        "https://career-mentor-system.onrender.com/auth/login",
         {
           method: "POST",
 

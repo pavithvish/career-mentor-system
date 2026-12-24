@@ -21,7 +21,7 @@ import assessmentOwl from "../assets/assessment-owl.png";
 import "./Dashboard.css";
 import "./Assessment.css";
 
-const API_URL = "http://127.0.0.1:8000";
+const API_URL = "https://career-mentor-system.onrender.com";
 
 function Assessment() {
 

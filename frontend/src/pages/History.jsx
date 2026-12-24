@@ -18,7 +18,7 @@ function History() {
                 setLoading(true);
 
                 const response = await fetch(
-                    `http://127.0.0.1:8000/history/${currentStudentId}`
+                    `https://career-mentor-system.onrender.com/history/${currentStudentId}`
                 );
 
                 if (!response.ok) {

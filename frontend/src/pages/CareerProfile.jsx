@@ -104,7 +104,7 @@ function CareerProfile() {
         // =====================================================
 
         const studentResponse = await fetch(
-          "http://127.0.0.1:8000/students/me",
+          "https://career-mentor-system.onrender.com/students/me",
           {
             headers: {
               Authorization: `Bearer ${token}`,
@@ -140,7 +140,7 @@ function CareerProfile() {
 
         try {
           const notificationResponse = await fetch(
-            "http://127.0.0.1:8000/notifications",
+            "https://career-mentor-system.onrender.com/notifications",
             {
               headers: {
                 Authorization: `Bearer ${token}`,
@@ -171,7 +171,7 @@ function CareerProfile() {
 
         try {
           const response = await fetch(
-            `http://127.0.0.1:8000/portfolio/students/${studentId}/skills`,
+            `https://career-mentor-system.onrender.com/portfolio/students/${studentId}/skills`,
             {
               headers: {
                 Authorization: `Bearer ${token}`,
@@ -199,7 +199,7 @@ function CareerProfile() {
 
         try {
           const response = await fetch(
-            `http://127.0.0.1:8000/portfolio/students/${studentId}/projects`,
+            `https://career-mentor-system.onrender.com/portfolio/students/${studentId}/projects`,
             {
               headers: {
                 Authorization: `Bearer ${token}`,
@@ -227,7 +227,7 @@ function CareerProfile() {
 
         try {
           const response = await fetch(
-            `http://127.0.0.1:8000/portfolio/students/${studentId}/experiences`,
+            `https://career-mentor-system.onrender.com/portfolio/students/${studentId}/experiences`,
             {
               headers: {
                 Authorization: `Bearer ${token}`,
@@ -255,7 +255,7 @@ function CareerProfile() {
 
         try {
           const response = await fetch(
-            `http://127.0.0.1:8000/portfolio/students/${studentId}/certifications`,
+            `https://career-mentor-system.onrender.com/portfolio/students/${studentId}/certifications`,
             {
               headers: {
                 Authorization: `Bearer ${token}`,
@@ -369,16 +369,16 @@ function CareerProfile() {
 
     const endpointMap = {
       skills:
-        `http://127.0.0.1:8000/portfolio/skills/${id}`,
+        `https://career-mentor-system.onrender.com/portfolio/skills/${id}`,
 
       projects:
-        `http://127.0.0.1:8000/portfolio/projects/${id}`,
+        `https://career-mentor-system.onrender.com/portfolio/projects/${id}`,
 
       experiences:
-        `http://127.0.0.1:8000/portfolio/experiences/${id}`,
+        `https://career-mentor-system.onrender.com/portfolio/experiences/${id}`,
 
       certifications:
-        `http://127.0.0.1:8000/portfolio/certifications/${id}`,
+        `https://career-mentor-system.onrender.com/portfolio/certifications/${id}`,
     };
 
     const endpoint = endpointMap[type];
@@ -658,7 +658,7 @@ function CareerProfile() {
     try {
       setSaving(true);
       const response = await fetch(
-        "http://127.0.0.1:8000/portfolio/credly/lookup",
+        "https://career-mentor-system.onrender.com/portfolio/credly/lookup",
         {
           method: "POST",
           headers: {
@@ -809,7 +809,7 @@ function CareerProfile() {
 
     try {
       setSaving(true);
-      const response = await fetch(`http://127.0.0.1:8000${endpoint}`, {
+      const response = await fetch(`https://career-mentor-system.onrender.com${endpoint}`, {
         method,
         headers: {
           "Content-Type": "application/json",

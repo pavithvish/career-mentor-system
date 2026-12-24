@@ -28,6 +28,7 @@ import {
   FolderKanban,
   BriefcaseBusiness,
   Wrench,
+  FileText,
 } from "lucide-react";
 
 import assessmentOwl from "../assets/assessment-owl.png";
@@ -2657,6 +2658,44 @@ function CareerProfile() {
                 </button>
 
               )}
+
+                      </section>
+
+            {/* =================================================
+                RESUME BUILDER
+            ================================================= */}
+
+            <section className="assessment-requirement unlocked">
+
+              <div className="assessment-requirement-icon">
+                <FileText size={22} />
+              </div>
+
+              <div>
+                <strong>
+                  Resume Builder
+                </strong>
+
+                <p>
+                  Create your professional, ATS-friendly resume
+                  using your Career Profile information.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                className="assessment-go-button"
+                onClick={() => navigate("/resume-builder")}
+                aria-label="Build My Resume"
+              >
+                <span className="assessment-button-text">
+                  Build My Resume
+                </span>
+
+                <span className="assessment-button-arrow">
+                  <ArrowRight size={20} />
+                </span>
+              </button>
 
             </section>
 

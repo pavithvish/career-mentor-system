@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
@@ -61,13 +61,10 @@ def get_owned_attempt(
 # ============================================================
 # CHECK ASSESSMENT DEADLINE
 # ============================================================
-
 def ensure_attempt_is_open(
     attempt: AssessmentAttempt
 ):
-
     if attempt.status != "IN_PROGRESS":
-
         raise HTTPException(
             status_code=409,
             detail="This assessment is no longer in progress."
@@ -75,20 +72,24 @@ def ensure_attempt_is_open(
 
     started_at = attempt.attempt_date
 
-    if started_at.tzinfo is not None:
-        started_at = started_at.replace(tzinfo=None)
+    if started_at is None:
+        raise HTTPException(
+            status_code=409,
+            detail="Assessment start time is missing."
+        )
+
+    if started_at.tzinfo is None:
+        started_at = started_at.replace(tzinfo=timezone.utc)
 
     deadline = started_at + timedelta(
         minutes=ASSESSMENT_DURATION_MINUTES
     )
 
-    if datetime.utcnow() >= deadline:
-
+    if datetime.now(timezone.utc) >= deadline:
         raise HTTPException(
             status_code=409,
             detail="Assessment time has expired."
         )
-
 
 # ============================================================
 # GET ALL RESPONSES

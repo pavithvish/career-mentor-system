@@ -15,12 +15,14 @@ import Profile from "./pages/Profile";
 import CareerProfile from "./pages/CareerProfile";
 import CareerDetails from "./pages/CareerDetails";
 import SkillGapAnalysis from "./pages/SkillGapAnalysis";
+import ResumeBuilder from "./pages/ResumeBuilder";
 
 import AdminLogin from "./pages/AdminLogin";
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminCareerManagement from "./pages/AdminCareerManagement";
 import AdminCompetencyManagement from "./pages/AdminCompetencyManagement";
 import AdminONetManagement from "./pages/AdminONetManagement";
+
 
 function App() {
   return (
@@ -51,6 +53,11 @@ function App() {
           path="/recommendation"
           element={<Recommendation />}
         />
+
+        <Route path="/resume-builder"
+         element={<ResumeBuilder />} 
+         />
+
         <Route
           path="/career-explorer/:careerId"
           element={<CareerDetails />}
@@ -63,6 +70,7 @@ function App() {
           path="/skill-gap-analysis"
           element={<SkillGapAnalysis />}
         />
+       
 
         {/* ADMIN AUTHENTICATION */}
         <Route path="/admin-login" element={<AdminLogin />} />

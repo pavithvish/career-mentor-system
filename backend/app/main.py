@@ -22,6 +22,7 @@ from app.api import portfolio_api
 from app.api import onet_reference
 from app.api.admin import router as admin_router
 from app.api.admin_settings import router as admin_settings_router
+from app.api.resume import router as resume_router
 
 
 from app.api.assessment_attempt import (
@@ -158,6 +159,8 @@ app.include_router(onet_reference.router)
 app.include_router(onet_router)
 
 app.include_router(admin_settings_router)
+
+app.include_router(resume_router)
 
 
 # ============================================================

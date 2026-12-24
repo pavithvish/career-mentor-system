@@ -49,7 +49,9 @@ function Assessment() {
 const [submitting, setSubmitting] = useState(false);
 const [error, setError] = useState("");
 const [assessmentExpired, setAssessmentExpired] = useState(false);
-
+const savingQuestionsRef = useRef(new Set());
+const savingRequestsRef = useRef(new globalThis.Map());
+const [savingQuestionId, setSavingQuestionId] = useState(null);
 const timeoutHandledRef = useRef(false);
 
   const [timeLeft, setTimeLeft] = useState(
@@ -123,6 +125,28 @@ const getAttemptDeadline = (attemptDate) => {
       clearInterval(timer);
     };
   }, [assessmentDeadline]);
+
+
+  // =====================================================
+// HANDLE ASSESSMENT TIME EXPIRY
+// =====================================================
+useEffect(() => {
+  if (
+    !assessmentStarted ||
+    !attemptId ||
+    timeLeft > 0 ||
+    timeoutHandledRef.current
+  ) {
+    return;
+  }
+
+  timeoutHandledRef.current = true;
+  setAssessmentExpired(true);
+
+  setError(
+    "Your 30-minute assessment time has expired. You can no longer change your answers."
+  );
+}, [assessmentStarted, attemptId, timeLeft]);
 
 
   // =======================================
@@ -302,266 +326,152 @@ useEffect(() => {
 
 
   const loadAssessment = async () => {
-
     try {
       setLoading(true);
       setError("");
 
-      // LOAD STUDENT INFORMATION
-
-      const loggedInStudentId =
-        localStorage.getItem("student_id");
-
-      const token =
-        localStorage.getItem("access_token");
+      const loggedInStudentId = localStorage.getItem("student_id");
+      const token = localStorage.getItem("access_token");
 
       if (!loggedInStudentId || !token) {
         navigate("/");
         return;
       }
 
-      const studentResponse = await fetch(
-        `${API_URL}/students/me`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
+      const studentResponse = await fetch(`${API_URL}/students/me`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
       if (!studentResponse.ok) {
-        throw new Error(
-          "Unable to load student information."
-        );
+        throw new Error("Unable to load student information.");
       }
-
-      const currentStudent =
-        await studentResponse.json();
-
-      setStudent(currentStudent);
-
-
-      // LOAD PROFILE PHOTO
+      setStudent(await studentResponse.json());
 
       const savedPhoto = localStorage.getItem(
         `cms_profile_photo_${loggedInStudentId}`
       );
+      if (savedPhoto) setProfilePhoto(savedPhoto);
 
-      if (savedPhoto) {
-        setProfilePhoto(savedPhoto);
-      }
-
-
-// GET ASSESSMENT QUESTIONS
-
-const questionResponse = await fetch(
-  `${API_URL}/questions/assessment`,
-  {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  }
-);
-
-const questionData = await questionResponse.json();
-
-// Display the actual backend error
-if (!questionResponse.ok) {
-  const errorMessage =
-    typeof questionData.detail === "string"
-      ? questionData.detail
-      : questionData.detail?.message ||
-        "Unable to load assessment questions.";
-
-  throw new Error(errorMessage);
-}
-
-const activeQuestions = questionData.filter(
-  (question) =>
-    question.status &&
-    question.status.toLowerCase() === "active"
-);
-
-if (activeQuestions.length === 0) {
-  throw new Error(
-    "No active assessment questions are available."
-  );
-}
-
-const sectionA = activeQuestions.filter(
-  (question) =>
-    question.section?.toUpperCase() === "A"
-);
-
-const sectionB = activeQuestions.filter(
-  (question) =>
-    question.section?.toUpperCase() === "B"
-);
-
-if (
-  sectionA.length !== 10 ||
-  sectionB.length !== 20
-) {
-  throw new Error(
-    `Expected 10 Section A and 20 Section B questions. Received ${sectionA.length} and ${sectionB.length}.`
-  );
-}
-
-setQuestions([
-  ...sectionA,
-  ...sectionB,
-]);
-
-
-      // GET QUESTION OPTIONS
-
-      const optionResponse = await fetch(
-        `${API_URL}/question-options/`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
+      // Load options once; questions are assigned separately for each attempt.
+      const optionResponse = await fetch(`${API_URL}/question-options/`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
       if (!optionResponse.ok) {
-        throw new Error(
-          "Unable to load answer options."
-        );
+        throw new Error("Unable to load answer options.");
       }
-
-      const optionData =
-        await optionResponse.json();
-
-      setOptions(optionData);
-
-
-      // =======================================
-      // RESTORE ACTIVE ASSESSMENT FROM MYSQL
-      // =======================================
+      setOptions(await optionResponse.json());
 
       const activeAttemptResponse = await fetch(
         `${API_URL}/assessment-attempts/active`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
+        { headers: { Authorization: `Bearer ${token}` } }
       );
-
       if (!activeAttemptResponse.ok) {
-        throw new Error(
-          "Unable to check active assessment."
-        );
+        throw new Error("Unable to check active assessment.");
       }
 
-      const activeAttempt =
-        await activeAttemptResponse.json();
+      const activeAttempt = await activeAttemptResponse.json();
 
       if (activeAttempt) {
+        const restoredAttemptId = activeAttempt.attempt_id;
+        const savedDeadline = getAttemptDeadline(activeAttempt.attempt_date);
 
-        const restoredAttemptId =
-          activeAttempt.attempt_id;
-
-        // Calculate deadline using the original database start time.
-        const savedDeadline = getAttemptDeadline(
-          activeAttempt.attempt_date
+        const sectionAResponse = await fetch(
+          `${API_URL}/questions/assessment/${restoredAttemptId}/section-a`,
+          { headers: { Authorization: `Bearer ${token}` } }
         );
+        const sectionAData = await sectionAResponse.json();
 
-        // Retrieve saved answers from MySQL.
-        const savedResponsesResponse = await fetch(
-          `${API_URL}/assessment-responses/attempt/${restoredAttemptId}`,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
-
-        if (!savedResponsesResponse.ok) {
+        if (!sectionAResponse.ok) {
           throw new Error(
-            "Unable to restore saved answers."
+            typeof sectionAData.detail === "string"
+              ? sectionAData.detail
+              : "Unable to restore Section A questions."
           );
         }
+        if (!Array.isArray(sectionAData) || sectionAData.length !== 10) {
+          throw new Error("The active attempt does not contain exactly 10 Section A questions.");
+        }
 
-        const savedResponses =
-          await savedResponsesResponse.json();
+        let restoredQuestions = sectionAData;
 
+        // Section B is assigned only after all Section A answers are complete.
+        const sectionBResponse = await fetch(
+          `${API_URL}/questions/assessment/${restoredAttemptId}/section-b`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+
+        if (sectionBResponse.ok) {
+          const sectionBData = await sectionBResponse.json();
+          if (!Array.isArray(sectionBData) || sectionBData.length !== 20) {
+            throw new Error("The active attempt does not contain exactly 20 Section B questions.");
+          }
+          restoredQuestions = [...sectionAData, ...sectionBData];
+        } else {
+          const sectionBError = await sectionBResponse.json().catch(() => ({}));
+          const detail =
+            typeof sectionBError.detail === "string"
+              ? sectionBError.detail
+              : "";
+
+          if (
+            sectionBResponse.status !== 400 ||
+            !detail.toLowerCase().includes("section b has not been assigned")
+          ) {
+            throw new Error(detail || "Unable to restore Section B questions.");
+          }
+        }
+
+        const savedResponsesResponse = await fetch(
+          `${API_URL}/assessment-responses/attempt/${restoredAttemptId}`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        if (!savedResponsesResponse.ok) {
+          throw new Error("Unable to restore saved answers.");
+        }
+
+        const savedResponses = await savedResponsesResponse.json();
         const restoredAnswers = {};
-
         savedResponses.forEach((response) => {
-          restoredAnswers[response.question_id] =
-            response.option_id;
+          restoredAnswers[response.question_id] = response.option_id;
         });
 
-        // Restore current question from local progress.
         let restoredQuestion = 0;
-
-        const savedProgress =
-          localStorage.getItem(progressStorageKey);
-
+        const savedProgress = localStorage.getItem(progressStorageKey);
         if (savedProgress) {
           try {
             const progressData = JSON.parse(savedProgress);
-
-            if (
-              Number(progressData.attemptId) ===
-              Number(restoredAttemptId)
-            ) {
-              restoredQuestion = Number(
-                progressData.currentQuestion || 0
-              );
+            if (Number(progressData.attemptId) === Number(restoredAttemptId)) {
+              restoredQuestion = Number(progressData.currentQuestion || 0);
             }
           } catch (err) {
-            console.error(
-              "Unable to read local progress:",
-              err
-            );
+            console.error("Unable to read local progress:", err);
           }
         }
 
+        setQuestions(restoredQuestions);
         setAttemptId(restoredAttemptId);
-
         setAnswers(restoredAnswers);
-
         setCurrentQuestion(
-          Math.min(
-            Math.max(restoredQuestion, 0),
-            questionData.length - 1
-          )
+          Math.min(Math.max(restoredQuestion, 0), restoredQuestions.length - 1)
         );
-
         setAssessmentDeadline(savedDeadline);
-
-        setTimeLeft(
-          Math.max(
-            0,
-            Math.ceil(
-              (savedDeadline - Date.now()) / 1000
-            )
-          )
-        );
-
+        setTimeLeft(Math.max(0, Math.ceil((savedDeadline - Date.now()) / 1000)));
         setAssessmentStarted(true);
-
         timeoutHandledRef.current = false;
-
         setAssessmentExpired(false);
+      } else {
+        setQuestions([]);
+        setAnswers({});
+        setAttemptId(null);
       }
 
-
-      // Allow progress saving after restoration is complete
       hasRestoredAssessmentRef.current = true;
-
     } catch (err) {
       console.error(err);
       setError(err.message);
-
     } finally {
       setLoading(false);
     }
   };
-        
 
       // =============================
   // Start assessment
@@ -571,24 +481,20 @@ setQuestions([
 const startAssessment = async () => {
   try {
     setError("");
-
     const token = localStorage.getItem("access_token");
 
-    const attemptResponse = await fetch(
-      `${API_URL}/assessment-attempts/`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          student_id: studentId,
-          attempt_date: new Date().toISOString(),
-          status: "IN_PROGRESS",
-        }),
-      }
-    );
+    const attemptResponse = await fetch(`${API_URL}/assessment-attempts/`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        student_id: studentId,
+        attempt_date: new Date().toISOString(),
+        status: "IN_PROGRESS",
+      }),
+    });
 
     if (!attemptResponse.ok) {
       const errorData = await attemptResponse.json();
@@ -600,25 +506,39 @@ const startAssessment = async () => {
     const attemptData = await attemptResponse.json();
     const newAttemptId = attemptData.attempt_id;
 
+    // Assign and load the 10 Section A questions for this attempt.
+    const sectionAResponse = await fetch(
+      `${API_URL}/questions/assessment/${newAttemptId}/section-a`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+    const sectionAData = await sectionAResponse.json();
+
+    if (!sectionAResponse.ok) {
+      throw new Error(
+        typeof sectionAData.detail === "string"
+          ? sectionAData.detail
+          : "Unable to load Section A questions."
+      );
+    }
+    if (!Array.isArray(sectionAData) || sectionAData.length !== 10) {
+      throw new Error("The system must assign exactly 10 Section A questions.");
+    }
+
     const deadline = attemptData.attempt_date
       ? getAttemptDeadline(attemptData.attempt_date)
       : Date.now() + ASSESSMENT_DURATION_SECONDS * 1000;
 
+    setQuestions(sectionAData);
     setAttemptId(newAttemptId);
     setAnswers({});
     setCurrentQuestion(0);
     setAssessmentDeadline(deadline);
-
-    setTimeLeft(
-      Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
-    );
+    setTimeLeft(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
 
     timeoutHandledRef.current = false;
     setAssessmentExpired(false);
-
     hasRestoredAssessmentRef.current = true;
     setAssessmentStarted(true);
-
   } catch (err) {
     console.error(err);
     setError(err.message);
@@ -629,16 +549,23 @@ const startAssessment = async () => {
       // =============================
       // Select answer
   // =============================
+
 const selectAnswer = async (questionId, optionId) => {
-  if (!attemptId || submitting) {
+ if (!attemptId || submitting || assessmentExpired || timeLeft <= 0) {
     return;
   }
 
-  try {
-    setError("");
+  // Prevent overlapping requests for the same question.
+  if (savingQuestionsRef.current.has(questionId)) {
+    return;
+  }
 
-    const token = localStorage.getItem("access_token");
+  savingQuestionsRef.current.add(questionId);
+  setSavingQuestionId(questionId);
 
+  const token = localStorage.getItem("access_token");
+
+  const savePromise = (async () => {
     const response = await fetch(
       `${API_URL}/assessment-responses/`,
       {
@@ -663,6 +590,16 @@ const selectAnswer = async (questionId, optionId) => {
       );
     }
 
+    return response.json();
+  })();
+
+  savingRequestsRef.current.set(questionId, savePromise);
+
+  try {
+    setError("");
+
+    await savePromise;
+
     setAnswers((previousAnswers) => ({
       ...previousAnswers,
       [questionId]: optionId,
@@ -671,8 +608,18 @@ const selectAnswer = async (questionId, optionId) => {
   } catch (err) {
     console.error(err);
     setError(err.message);
+
+  } finally {
+    if (savingRequestsRef.current.get(questionId) === savePromise) {
+      savingRequestsRef.current.delete(questionId);
+    }
+
+    savingQuestionsRef.current.delete(questionId);
+    setSavingQuestionId(null);
   }
 };
+
+
 
   // =============================
   // Get options
@@ -708,46 +655,75 @@ const selectAnswer = async (questionId, optionId) => {
   // Next question
   // =============================
 
-  const goNext = () => {
-
+  const goNext = async () => {
     const current = questions[currentQuestion];
 
-    const next = questions[currentQuestion + 1];
+    if (savingRequestsRef.current.size > 0) {
+      setError("Please wait while your answer is being saved.");
+      return;
+    }
 
-    // Require all Section A answers only when moving into Section B
+    // The final Section A question triggers the Section B assignment.
     if (
       current?.section?.toUpperCase() === "A" &&
-      next?.section?.toUpperCase() === "B"
+      currentQuestion === questions.length - 1
     ) {
-
       const sectionAQuestions = questions.filter(
         (q) => q.section?.toUpperCase() === "A"
       );
-
-      const allAnswered = sectionAQuestions.every(
-        (q) => Boolean(answers[q.question_id])
-      );
+      const allAnswered =
+        sectionAQuestions.length === 10 &&
+        sectionAQuestions.every((q) => Boolean(answers[q.question_id]));
 
       if (!allAnswered) {
-
         setError(
           "Please complete all Section A questions before continuing to Section B."
         );
-
         return;
-
       }
 
+      try {
+        setError("");
+        const token = localStorage.getItem("access_token");
+        const sectionBResponse = await fetch(
+          `${API_URL}/questions/assessment/${attemptId}/section-b`,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              Accept: "application/json",
+            },
+          }
+        );
+        const sectionBData = await sectionBResponse.json();
+
+        if (!sectionBResponse.ok) {
+          throw new Error(
+            typeof sectionBData.detail === "string"
+              ? sectionBData.detail
+              : "Unable to load Section B questions."
+          );
+        }
+        if (!Array.isArray(sectionBData) || sectionBData.length !== 20) {
+          throw new Error("The system must assign exactly 20 Section B questions.");
+        }
+
+        setQuestions((previousQuestions) => [
+          ...previousQuestions,
+          ...sectionBData,
+        ]);
+        setCurrentQuestion(10);
+      } catch (err) {
+        console.error(err);
+        setError(err.message);
+      }
+      return;
     }
 
     setError("");
-
     if (currentQuestion < questions.length - 1) {
-
       setCurrentQuestion(currentQuestion + 1);
-
     }
-
   };
 
 
@@ -789,31 +765,75 @@ const selectAnswer = async (questionId, optionId) => {
 // =============================
 // Submit assessment
 // =============================
-
 const submitAssessment = async () => {
+  if (assessmentExpired || timeLeft <= 0) {
+    setError("Your assessment time has expired. Submission is no longer available.");
+    return;
+  }
+
   if (!attemptId) {
     setError("Assessment attempt was not created.");
     return;
   }
 
-  const unansweredQuestions = questions.filter(
-    (question) =>
-      answers[question.question_id] == null
-  );
-
-  if (unansweredQuestions.length > 0) {
-    setError(
-      `Please answer all questions before submitting. ${unansweredQuestions.length} question(s) unanswered.`
-    );
+  if (submitting) {
     return;
   }
-
   try {
     setSubmitting(true);
     setError("");
 
     const token = localStorage.getItem("access_token");
 
+    // STEP 1: Wait for all pending answer-saving requests.
+    const pendingRequests = Array.from(
+      savingRequestsRef.current.values()
+    );
+
+    await Promise.all(pendingRequests);
+
+    // STEP 2: Retrieve saved responses from MySQL.
+    const savedResponsesResponse = await fetch(
+      `${API_URL}/assessment-responses/attempt/${attemptId}`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/json",
+        },
+      }
+    );
+
+    if (!savedResponsesResponse.ok) {
+      throw new Error(
+        "Unable to verify your saved assessment answers."
+      );
+    }
+
+    const savedResponses = await savedResponsesResponse.json();
+
+    // STEP 3: Verify all assessment questions are saved.
+    const savedQuestionIds = new Set(
+      savedResponses.map((response) =>
+        Number(response.question_id)
+      )
+    );
+
+    const missingQuestions = questions.filter(
+      (question) =>
+        !savedQuestionIds.has(Number(question.question_id))
+    );
+
+    if (
+      savedResponses.length !== questions.length ||
+      savedQuestionIds.size !== questions.length ||
+      missingQuestions.length > 0
+    ) {
+      throw new Error(
+        `Your answers are not fully saved. ${missingQuestions.length} question(s) are missing. Please check your answers and try again.`
+      );
+    }
+
+    // STEP 4: Generate DSS results.
     const dssResponse = await fetch(
       `${API_URL}/dss/generate/${attemptId}`,
       {
@@ -827,26 +847,31 @@ const submitAssessment = async () => {
 
     if (!dssResponse.ok) {
       const errorData = await dssResponse.json();
+
       throw new Error(
-        errorData.detail || "Unable to generate assessment result."
+        errorData.detail ||
+        "Unable to generate assessment result."
       );
     }
 
-    const resultData = await dssResponse.json();
+    await dssResponse.json();
 
+    // STEP 5: Clear progress after successful DSS generation.
     localStorage.removeItem(progressStorageKey);
     hasRestoredAssessmentRef.current = false;
 
     navigate("/recommendation");
 
   } catch (err) {
-    console.error(err);
+    console.error("Assessment submission error:", err);
     setError(err.message);
 
   } finally {
     setSubmitting(false);
   }
 };
+        // =============================
+
         // =============================
       const menuItems = [
     {
@@ -1351,8 +1376,8 @@ const submitAssessment = async () => {
     (questionNumber / totalQuestions) * 100;
 
   const isLastQuestion =
-    currentQuestion ===
-    totalQuestions - 1;
+    totalQuestions === 30 &&
+    currentQuestion === totalQuestions - 1;
 
   const selectedOption =
     answers[question.question_id];
@@ -1769,19 +1794,26 @@ const submitAssessment = async () => {
 
                   return (
 
-                    <button
-                      type="button"
-                      key={option.option_id}
-                      className={`option-button ${
-                        selected ? "selected" : ""
-                      }`}
-                      onClick={() =>
-                        selectAnswer(
-                          question.question_id,
-                          option.option_id
-                        )
-                      }
-                    >
+                   
+           <button
+              type="button"
+               key={option.option_id}
+               disabled={
+  savingQuestionId === question.question_id ||
+  assessmentExpired ||
+  submitting
+}
+               className={`option-button ${
+    selected ? "selected" : ""
+  }`}
+  onClick={() =>
+    selectAnswer(
+      question.question_id,
+      option.option_id
+    )
+  }
+>
+
 
                       <span className="option-radio">
                         {selected ? "●" : ""}
@@ -1813,9 +1845,11 @@ const submitAssessment = async () => {
                 type="button"
                 className="back-button"
                 onClick={goPrevious}
-                disabled={
-                  currentQuestion === 0 ||
-                  submitting
+             disabled={
+            currentQuestion === 0 ||
+            submitting ||
+               assessmentExpired
+
                 }
               >
                 ← Previous
@@ -1827,7 +1861,7 @@ const submitAssessment = async () => {
                   type="button"
                   className="next-button"
                   onClick={goNext}
-                  disabled={submitting}
+                disabled={submitting || assessmentExpired}
                 >
                   Next →
                 </button>
@@ -1838,7 +1872,7 @@ const submitAssessment = async () => {
                   type="button"
                   className="submit-button"
                   onClick={submitAssessment}
-                  disabled={submitting}
+                    disabled={submitting || assessmentExpired || timeLeft <= 0}
                 >
                   {submitting
                     ? "Submitting..."

@@ -1,4 +1,3 @@
-
 from sqlalchemy.orm import Session
 
 from app.repositories.question_repository import (
@@ -55,13 +54,37 @@ class QuestionService:
         )
 
     # ============================================================
+    # GET SECTION A QUESTIONS
+    # ============================================================
+
+    @staticmethod
+    def get_random_section_a_questions(db: Session):
+
+        return QuestionRepository.get_random_section_a_questions(db)
+
+    # ============================================================
+    # GET SECTION B QUESTIONS
+    # ============================================================
+
+    @staticmethod
+    def get_random_section_b_questions(
+        db: Session,
+        student_id: int
+    ):
+
+        return QuestionRepository.get_random_section_b_questions(
+            db,
+            student_id
+        )
+
+    # ============================================================
     # CREATE QUESTION
     # ============================================================
 
     @staticmethod
     def create_question(
         db: Session,
-       question: QuestionCreate
+        question: QuestionCreate
     ):
 
         return QuestionRepository.create(

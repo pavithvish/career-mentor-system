@@ -5,13 +5,23 @@ from sqlalchemy.orm import Session
 from app.auth.dependencies import get_current_student
 from app.database.connection import get_db
 from app.services.question_service import QuestionService
+
 from app.schemas.question import (
     QuestionCreate,
     QuestionUpdate,
     QuestionResponse
 )
 
-from app.models import StudentSkill, Project, StudentCertification
+from app.models import (
+    StudentSkill,
+    Project,
+    StudentCertification,
+    AssessmentAttempt,
+    AssessmentAttemptQuestion,
+    AssessmentResponse,
+    QuestionOption,
+    OrientationResult
+)
 
 
 router = APIRouter(
@@ -92,12 +102,401 @@ def validate_career_profile(db: Session, student_id: int):
 
 
 # ============================================================
-# GET PROFILE-BASED ASSESSMENT QUESTIONS
+# VERIFY ASSESSMENT ATTEMPT OWNERSHIP
+# ============================================================
+
+def get_owned_attempt(
+    db: Session,
+    attempt_id: int,
+    student_id: int
+):
+
+    attempt = (
+        db.query(AssessmentAttempt)
+        .filter(
+            AssessmentAttempt.attempt_id == attempt_id,
+            AssessmentAttempt.student_id == student_id
+        )
+        .first()
+    )
+
+    if attempt is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Assessment attempt not found."
+        )
+
+    if attempt.status != "IN_PROGRESS":
+        raise HTTPException(
+            status_code=400,
+            detail="This assessment attempt is no longer active."
+        )
+
+    return attempt
+
+
+# ============================================================
+# GET ASSIGNED QUESTIONS FOR AN ATTEMPT
+# ============================================================
+
+def get_assigned_questions(
+    db: Session,
+    attempt_id: int,
+    section: str
+):
+
+    assignments = (
+        db.query(AssessmentAttemptQuestion)
+        .filter(
+            AssessmentAttemptQuestion.attempt_id == attempt_id,
+            AssessmentAttemptQuestion.section == section
+        )
+        .order_by(
+            AssessmentAttemptQuestion.question_order
+        )
+        .all()
+    )
+
+    return [assignment.question for assignment in assignments]
+
+
+# ============================================================
+# ASSIGN QUESTIONS TO AN ATTEMPT
+# ============================================================
+
+def assign_questions(
+    db: Session,
+    attempt_id: int,
+    section: str,
+    questions: list
+):
+
+    expected_count = 10 if section == "A" else 20
+
+    if len(questions) != expected_count:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"Exactly {expected_count} questions are required "
+                f"for Section {section}. "
+                f"Currently available: {len(questions)}."
+            )
+        )
+
+    for index, question in enumerate(questions, start=1):
+
+        assignment = AssessmentAttemptQuestion(
+            attempt_id=attempt_id,
+            question_id=question.question_id,
+            section=section,
+            question_order=index
+        )
+
+        db.add(assignment)
+
+    db.flush()
+
+
+# ============================================================
+# GET SECTION A QUESTIONS
+# ============================================================
+
+@router.get(
+    "/assessment/{attempt_id}/section-a",
+    response_model=list[QuestionResponse]
+)
+def get_section_a_questions(
+    attempt_id: int,
+    db: Session = Depends(get_db),
+    current_student=Depends(get_current_student)
+):
+
+    student_id = current_student.student_id
+
+    # Verify attempt ownership and status
+    get_owned_attempt(
+        db,
+        attempt_id,
+        student_id
+    )
+
+    # Validate the career profile
+    validate_career_profile(
+        db,
+        student_id
+    )
+
+    # Check whether Section A was already assigned
+    existing_questions = get_assigned_questions(
+        db,
+        attempt_id,
+        "A"
+    )
+
+    if existing_questions:
+
+        if len(existing_questions) != 10:
+            raise HTTPException(
+                status_code=400,
+                detail="The assigned Section A question count is invalid."
+            )
+
+        return existing_questions
+
+    # Generate Section A questions only once
+    questions = QuestionService.get_random_section_a_questions(db)
+
+    if questions is None:
+        questions = []
+
+    # Save the question assignments
+    assign_questions(
+        db,
+        attempt_id,
+        "A",
+        questions
+    )
+
+    db.commit()
+
+    return get_assigned_questions(
+        db,
+        attempt_id,
+        "A"
+    )
+
+
+# ============================================================
+# CALCULATE AND SAVE SECTION A ORIENTATION
+# ============================================================
+
+def calculate_and_save_orientation(
+    db: Session,
+    attempt_id: int
+):
+
+    # Get assigned Section A question IDs
+    assignments = (
+        db.query(AssessmentAttemptQuestion)
+        .filter(
+            AssessmentAttemptQuestion.attempt_id == attempt_id,
+            AssessmentAttemptQuestion.section == "A"
+        )
+        .all()
+    )
+
+    if len(assignments) != 10:
+        raise HTTPException(
+            status_code=400,
+            detail="Section A must contain exactly 10 assigned questions."
+        )
+
+    assigned_question_ids = [
+        assignment.question_id
+        for assignment in assignments
+    ]
+
+    # Get saved Section A answers
+    responses = (
+        db.query(AssessmentResponse)
+        .filter(
+            AssessmentResponse.attempt_id == attempt_id,
+            AssessmentResponse.question_id.in_(
+                assigned_question_ids
+            )
+        )
+        .all()
+    )
+
+    if len(responses) != 10:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Please answer all 10 Section A questions "
+                "before proceeding to Section B."
+            )
+        )
+
+    technical_total = 0
+    management_total = 0
+
+    # Calculate orientation scores
+    for response in responses:
+
+        option = (
+            db.query(QuestionOption)
+            .filter(
+                QuestionOption.option_id == response.option_id,
+                QuestionOption.question_id == response.question_id
+            )
+            .first()
+        )
+
+        if option is None:
+            raise HTTPException(
+                status_code=400,
+                detail="An invalid Section A answer was found."
+            )
+
+        technical_total += option.technical_score or 0
+        management_total += option.management_score or 0
+
+    # Determine dominant orientation
+    if technical_total >= management_total:
+        orientation_type = "TECHNICAL"
+    else:
+        orientation_type = "MANAGEMENT"
+
+    # Check whether an orientation result already exists
+    orientation = (
+        db.query(OrientationResult)
+        .filter(
+            OrientationResult.attempt_id == attempt_id
+        )
+        .first()
+    )
+
+    if orientation is None:
+
+        orientation = OrientationResult(
+            attempt_id=attempt_id,
+            technical_score=technical_total,
+            management_score=management_total,
+            orientation_result=orientation_type
+        )
+
+        db.add(orientation)
+
+    else:
+
+        orientation.technical_score = technical_total
+        orientation.management_score = management_total
+        orientation.orientation_result = orientation_type
+
+    return {
+        "technical_score": technical_total,
+        "management_score": management_total,
+        "orientation_result": orientation_type
+    }
+
+
+# ============================================================
+# TRANSITION TO SECTION B
+# ============================================================
+
+@router.post(
+    "/assessment/{attempt_id}/section-b",
+    response_model=list[QuestionResponse]
+)
+def start_section_b(
+    attempt_id: int,
+    db: Session = Depends(get_db),
+    current_student=Depends(get_current_student)
+):
+
+    student_id = current_student.student_id
+
+    # Verify attempt ownership and status
+    get_owned_attempt(
+        db,
+        attempt_id,
+        student_id
+    )
+
+    # Check whether Section B was already assigned
+    existing_questions = get_assigned_questions(
+        db,
+        attempt_id,
+        "B"
+    )
+
+    if existing_questions:
+
+        if len(existing_questions) != 20:
+            raise HTTPException(
+                status_code=400,
+                detail="The assigned Section B question count is invalid."
+            )
+
+        return existing_questions
+
+    # Calculate and save orientation after all Section A answers
+    calculate_and_save_orientation(
+        db,
+        attempt_id
+    )
+
+    # Generate 20 profile-based Section B questions
+    questions = QuestionService.get_random_section_b_questions(
+        db,
+        student_id
+    )
+
+    if questions is None:
+        questions = []
+
+    # Save Section B assignments
+    assign_questions(
+        db,
+        attempt_id,
+        "B",
+        questions
+    )
+
+    db.commit()
+
+    return get_assigned_questions(
+        db,
+        attempt_id,
+        "B"
+    )
+
+
+# ============================================================
+# GET SECTION B QUESTIONS AFTER REFRESH
+# ============================================================
+
+@router.get(
+    "/assessment/{attempt_id}/section-b",
+    response_model=list[QuestionResponse]
+)
+def get_section_b_questions(
+    attempt_id: int,
+    db: Session = Depends(get_db),
+    current_student=Depends(get_current_student)
+):
+
+    student_id = current_student.student_id
+
+    get_owned_attempt(
+        db,
+        attempt_id,
+        student_id
+    )
+
+    questions = get_assigned_questions(
+        db,
+        attempt_id,
+        "B"
+    )
+
+    if len(questions) != 20:
+        raise HTTPException(
+            status_code=400,
+            detail="Section B has not been assigned yet. Complete Section A first."
+        )
+
+    return questions
+
+
+# ============================================================
+# LEGACY PROFILE-BASED ASSESSMENT QUESTIONS
 # ============================================================
 
 @router.get(
     "/assessment",
-    response_model=list[QuestionResponse]
+    response_model=list[QuestionResponse],
+    deprecated=True
 )
 def get_assessment_questions(
     db: Session = Depends(get_db),
@@ -106,10 +505,8 @@ def get_assessment_questions(
 
     student_id = current_student.student_id
 
-    # Always validate the database profile first
     validate_career_profile(db, student_id)
 
-    # Generate assessment questions only after validation
     questions = QuestionService.get_random_assessment_questions(
         db,
         student_id,

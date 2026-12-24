@@ -526,27 +526,37 @@
    CMS LOGO
    ========================================================= */
 
-.cms-logo {
-  display: block;
-
-  width: 275px;
-
-  max-width: 70vw;
-
-  height: auto;
-
+.login-logos {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  width: 100%;
   margin: 0 auto 12px;
+}
 
+.cms-logo,
+.fk-logo {
+  display: block;
+  height: auto;
   object-fit: contain;
-
   filter:
     drop-shadow(
       0 10px 25px
       rgba(0, 0, 0, 0.20)
     );
+  animation: logoFloat 4s ease-in-out infinite;
+}
 
-  animation:
-    logoFloat 4s ease-in-out infinite;
+.cms-logo {
+  width: 275px;
+  max-width: 55vw;
+}
+
+.fk-logo {
+  width: 275px;
+  max-width: 55vw;
+  animation-delay: 0.5s;
 }
 
 
@@ -1466,6 +1476,14 @@
     width: 190px;
   }
 
+  .fk-logo {
+    width: 112px;
+  }
+
+  .login-logos {
+    gap: 18px;
+  }
+
 
   .login-tagline {
     font-size: 14px;
@@ -1562,6 +1580,14 @@
 
   .cms-logo {
     width: 170px;
+  }
+
+  .fk-logo {
+    width: 96px;
+  }
+
+  .login-logos {
+    gap: 12px;
   }
 
 

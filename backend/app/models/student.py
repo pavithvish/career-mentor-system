@@ -177,3 +177,9 @@ class Student(Base):
         "Notification",
         back_populates="student"
     )
+
+    resume = relationship(
+    "StudentResume",
+    back_populates="student",
+    uselist=False
+)

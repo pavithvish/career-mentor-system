@@ -11,6 +11,7 @@ import {
   Clock,
   Check,
   X,
+  Trash2,
 } from "lucide-react";
 
 import "./AdminNotifications.css";
@@ -31,6 +32,7 @@ const [recipientTotal, setRecipientTotal] = useState(0);
   const [loadingStudents, setLoadingStudents] = useState(true);
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [sending, setSending] = useState(false);
+  const [deletingBatchId, setDeletingBatchId] = useState(null);
 
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
@@ -99,6 +101,48 @@ const [recipientTotal, setRecipientTotal] = useState(0);
 
   
 }, [apiRequest, recordsPerPage, historySearch]);
+
+  const handleDeleteNotification = async (batchId) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this notification? This will permanently remove it from the notification history and students' notification lists."
+    );
+
+    if (!confirmed) return;
+
+    setDeletingBatchId(batchId);
+    setNotice({ type: "", message: "" });
+
+    try {
+      const result = await apiRequest(
+        `/notifications/admin/history/${batchId}`,
+        {
+          method: "DELETE",
+        }
+      );
+
+      if (selectedBatchId === batchId) {
+        setSelectedBatchId(null);
+        setRecipients([]);
+        setRecipientSearch("");
+        setRecipientPage(0);
+        setRecipientTotal(0);
+      }
+
+      setNotice({
+        type: "success",
+        message: result.message || "Notification deleted successfully.",
+      });
+
+      await loadHistory();
+    } catch (error) {
+      setNotice({
+        type: "error",
+        message: error.message || "Unable to delete notification.",
+      });
+    } finally {
+      setDeletingBatchId(null);
+    }
+  };
 
   useEffect(() => {
     loadStudents();
@@ -631,18 +675,35 @@ const [recipientTotal, setRecipientTotal] = useState(0);
               <td>{formatDate(item.created_at)}</td>
 
               <td>
-                <button
-                  type="button"
-                  className="admin-view-details-button"
-                  onClick={() => {
-                    setSelectedBatchId(item.batch_id);
-                    setRecipientPage(0);
-                    setRecipientSearch("");
-                    loadRecipients(item.batch_id, 0, "");
-                  }}
-                >
-                  View Details
-                </button>
+                <div className="admin-notification-actions">
+                  <button
+                    type="button"
+                    className="admin-view-details-button"
+                    onClick={() => {
+                      setSelectedBatchId(item.batch_id);
+                      setRecipientPage(0);
+                      setRecipientSearch("");
+                      loadRecipients(item.batch_id, 0, "");
+                    }}
+                  >
+                    View Details
+                  </button>
+
+                  <button
+                    type="button"
+                    className="admin-delete-notification-button"
+                    onClick={() => handleDeleteNotification(item.batch_id)}
+                    disabled={deletingBatchId === item.batch_id}
+                    title="Delete notification"
+                    aria-label={`Delete ${item.title}`}
+                  >
+                    {deletingBatchId === item.batch_id ? (
+                      <RefreshCw size={16} className="spinning" />
+                    ) : (
+                      <Trash2 size={16} />
+                    )}
+                  </button>
+                </div>
               </td>
             </tr>
           ))

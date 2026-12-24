@@ -203,11 +203,19 @@ function Login() {
 
         <div className="login-brand">
 
-          <img
-            src="/cms-logo.png"
-            alt="Career Mentor System"
-            className="cms-logo"
-          />
+          <div className="login-logos">
+            <img
+              src="/cms-logo.png"
+              alt="Career Mentor System"
+              className="cms-logo"
+            />
+
+            <img
+              src="/FK-logo.png"
+              alt="Faculty of Computing, Universiti Malaysia Pahang Al-Sultan Abdullah"
+              className="fk-logo"
+            />
+          </div>
 
           <p className="login-tagline">
             Discover your strengths. Find the career

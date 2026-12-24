@@ -1,0 +1,912 @@
+/* =====================================================
+   RESUME BUILDER - CMS THEME
+===================================================== */
+
+.resume-builder-page {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    min-height: 100vh;
+    padding: 34px clamp(18px, 4vw, 48px);
+    color: #263b3a;
+    background:
+        radial-gradient(
+            circle at 82% 8%,
+            rgba(18, 180, 173, 0.10),
+            transparent 24rem
+        ),
+        linear-gradient(
+            135deg,
+            #f2f9f8 0%,
+            #edf6f5 100%
+        );
+    animation: resumePageIn 0.55s ease both;
+}
+
+.resume-builder-page::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    width: 360px;
+    height: 360px;
+    right: -180px;
+    top: 170px;
+    border: 1px solid rgba(11, 147, 142, 0.09);
+    border-radius: 42% 58% 62% 38%;
+    transform: rotate(24deg);
+    animation: resumeShapeFloat 12s ease-in-out infinite;
+}
+
+/* =====================================================
+   HEADER
+===================================================== */
+
+.resume-builder-header {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 24px;
+    min-height: 170px;
+    max-width: 1500px;
+    margin: 0 auto 26px;
+}
+
+.resume-heading-copy {
+    position: relative;
+    z-index: 2;
+    flex: 1 1 420px;
+}
+
+.resume-eyebrow {
+    display: inline-block;
+    margin-bottom: 8px;
+    color: #0b938e;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.7px;
+}
+
+.resume-builder-header h1 {
+    margin: 0 0 9px;
+    color: #123b5d;
+    font-family: inherit;
+    font-size: clamp(30px, 3vw, 38px);
+    line-height: 1.12;
+    font-weight: 800;
+    letter-spacing: -1.1px;
+}
+
+.resume-builder-header p {
+    margin: 0;
+    color: #718fa0;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.resume-save-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    color: #587773;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.resume-save-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #12a77a;
+    box-shadow: 0 0 0 4px rgba(18, 167, 122, 0.10);
+}
+
+.resume-save-state.is-unsaved .resume-save-dot {
+    background: #e3a12b;
+    box-shadow: 0 0 0 4px rgba(227, 161, 43, 0.13);
+    animation: resumePulse 1.4s ease-in-out infinite;
+}
+
+/* =====================================================
+   OWL MASCOT
+===================================================== */
+
+.resume-owl-area {
+    position: absolute;
+    top: -12px;
+    right: 315px;
+    width: 220px;
+    height: 175px;
+    pointer-events: none;
+}
+
+.resume-owl-glow {
+    position: absolute;
+    inset: 25px 30px 15px;
+    border-radius: 50%;
+    background: rgba(18, 180, 173, 0.13);
+    filter: blur(24px);
+    animation: resumeGlow 4s ease-in-out infinite;
+}
+
+.resume-owl-area img {
+    position: absolute;
+    z-index: 2;
+    top: 8px;
+    right: 28px;
+    width: 142px;
+    height: 142px;
+    object-fit: contain;
+    filter: drop-shadow(
+        0 10px 12px rgba(7, 94, 91, 0.12)
+    );
+    animation: resumeOwlFloat 4.5s ease-in-out infinite;
+}
+
+.resume-owl-path {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.resume-owl-path path {
+    fill: none;
+    stroke: rgba(11, 147, 142, 0.35);
+    stroke-width: 2;
+    stroke-dasharray: 5 7;
+    stroke-linecap: round;
+    animation: resumePathFlow 14s linear infinite;
+}
+
+.resume-owl-sparkle {
+    position: absolute;
+    z-index: 3;
+    color: #0b938e;
+    animation: resumeSparkle 2.8s ease-in-out infinite;
+}
+
+.sparkle-one {
+    top: 20px;
+    right: 10px;
+    font-size: 19px;
+}
+
+.sparkle-two {
+    bottom: 25px;
+    left: 26px;
+    font-size: 24px;
+    animation-delay: 1s;
+}
+
+/* =====================================================
+   HEADER ACTIONS
+===================================================== */
+
+.resume-header-actions {
+    position: relative;
+    z-index: 4;
+    display: flex;
+    align-self: flex-start;
+    gap: 10px;
+    padding-top: 8px;
+}
+
+/* =====================================================
+   BUTTONS
+===================================================== */
+
+.resume-back-button,
+.resume-save-button,
+.resume-add-button,
+.resume-remove-button {
+    padding: 11px 16px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    cursor: pointer;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    transition:
+        transform 0.22s ease,
+        box-shadow 0.22s ease,
+        background 0.22s ease,
+        border-color 0.22s ease;
+}
+
+.resume-back-button {
+    color: #075e5b;
+    background: #e4f1ef;
+    border-color: #d1e8e5;
+}
+
+.resume-back-button:hover,
+.resume-add-button:hover {
+    background: #d2ebe8;
+    transform: translateY(-2px);
+}
+
+.resume-save-button {
+    color: #fff;
+    background: linear-gradient(
+        135deg,
+        #087b76,
+        #0b938e
+    );
+    box-shadow: 0 5px 13px rgba(8, 123, 118, 0.16);
+}
+
+.resume-save-button:hover:not(:disabled) {
+    background: #096d69;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px rgba(8, 123, 118, 0.22);
+}
+
+.resume-save-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.resume-add-button {
+    color: #087b76;
+    background: #e5f3f2;
+    border-color: #cde8e5;
+}
+
+.resume-remove-button {
+    padding: 8px 12px;
+    color: #c0392b;
+    background: #fff5f4;
+    border-color: #f4d9d6;
+    font-size: 12px;
+}
+
+.resume-remove-button:hover {
+    background: #ffe7e4;
+    transform: translateY(-1px);
+}
+
+/* =====================================================
+   MAIN LAYOUT
+===================================================== */
+
+.resume-builder-layout {
+    display: grid;
+    grid-template-columns:
+        minmax(0, 1fr)
+        minmax(0, 1fr);
+    align-items: start;
+    gap: 25px;
+    max-width: 1500px;
+    margin: 0 auto;
+}
+
+.resume-editor {
+    min-width: 0;
+}
+
+/* =====================================================
+   EDITOR SECTIONS
+===================================================== */
+
+.resume-editor-section {
+    padding: 23px;
+    margin-bottom: 20px;
+    border: 1px solid #e0eeec;
+    border-radius: 15px;
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 5px 20px rgba(7, 94, 91, 0.055);
+    animation: resumeCardIn 0.55s ease both;
+    transition:
+        box-shadow 0.25s ease,
+        transform 0.25s ease;
+}
+
+.resume-editor-section:hover {
+    box-shadow: 0 9px 26px rgba(7, 94, 91, 0.09);
+}
+
+.resume-editor-section h2 {
+    margin: 0 0 18px;
+    color: #123b5d;
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.25px;
+}
+
+.resume-section-description {
+    margin: -8px 0 16px;
+    color: #718b89;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* =====================================================
+   FORM INPUTS
+===================================================== */
+
+.resume-form-group {
+    margin-bottom: 17px;
+}
+
+.resume-form-group label {
+    display: block;
+    margin-bottom: 7px;
+    color: #294745;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.resume-form-group input,
+.resume-form-group textarea,
+.resume-item-editor input,
+.resume-item-editor textarea,
+.resume-item-editor select {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 12px 13px;
+    margin-bottom: 10px;
+    border: 1px solid #d1e2df;
+    border-radius: 8px;
+    outline: none;
+    color: #263b3a;
+    background: #fff;
+    font: inherit;
+    font-size: 13px;
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease,
+        background 0.2s ease;
+}
+
+.resume-form-group input:focus,
+.resume-form-group textarea:focus,
+.resume-item-editor input:focus,
+.resume-item-editor textarea:focus,
+.resume-item-editor select:focus {
+    border-color: #0b938e;
+    background: #fcffff;
+    box-shadow: 0 0 0 3px rgba(11, 147, 142, 0.12);
+}
+
+.resume-form-group input::placeholder,
+.resume-form-group textarea::placeholder,
+.resume-item-editor input::placeholder,
+.resume-item-editor textarea::placeholder {
+    color: #9aafad;
+}
+
+.resume-form-group textarea {
+    min-height: 120px;
+    resize: vertical;
+    line-height: 1.6;
+}
+
+/* =====================================================
+   REPEATING ITEMS
+===================================================== */
+
+.resume-item-editor {
+    padding: 16px;
+    margin-bottom: 14px;
+    border: 1px solid #e0eeec;
+    border-radius: 11px;
+    background: linear-gradient(
+        135deg,
+        #fbfefe,
+        #f8fcfb
+    );
+    animation: resumeItemIn 0.32s ease both;
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.resume-item-editor:hover {
+    border-color: #b8ddda;
+    box-shadow: 0 4px 13px rgba(7, 94, 91, 0.05);
+}
+
+.resume-item-editor textarea {
+    min-height: 85px;
+    resize: vertical;
+    line-height: 1.5;
+}
+
+.resume-item-editor select {
+    cursor: pointer;
+}
+
+.resume-item-title {
+    margin-bottom: 11px;
+    color: #087b76;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.35px;
+}
+
+/* =====================================================
+   SAVE + STATUS
+===================================================== */
+
+.resume-success,
+.resume-error {
+    max-width: 1500px;
+    padding: 12px 15px;
+    margin: 0 auto 16px;
+    border-radius: 9px;
+    font-size: 13px;
+    animation: resumeCardIn 0.25s ease both;
+}
+
+.resume-success {
+    color: #18743a;
+    background: #e8f7ef;
+    border: 1px solid #c5ead3;
+}
+
+.resume-error {
+    color: #b42318;
+    background: #fff1f0;
+    border: 1px solid #f3cccc;
+}
+
+.resume-loading {
+    display: flex;
+    min-height: 50vh;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: #075e5b;
+    font-size: 15px;
+}
+
+.resume-loading-spinner {
+    width: 21px;
+    height: 21px;
+    border: 3px solid #d5ece9;
+    border-top-color: #0b938e;
+    border-radius: 50%;
+    animation: resumeSpin 0.8s linear infinite;
+}
+
+.resume-error-page {
+    max-width: 540px;
+    padding: 30px;
+    margin: 40px auto;
+    border-radius: 15px;
+    color: #b42318;
+    background: #fff;
+    text-align: center;
+    box-shadow: 0 8px 30px rgba(7, 94, 91, 0.08);
+}
+
+.resume-error-owl img {
+    width: 110px;
+    height: 110px;
+    object-fit: contain;
+}
+
+
+/* =====================================================
+   SIZING + COLUMNS
+===================================================== */
+
+.resume-builder-page,
+.resume-builder-page * {
+    box-sizing: border-box;
+}
+
+.resume-builder-page {
+    width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+}
+
+.resume-builder-header,
+.resume-builder-layout,
+.resume-success,
+.resume-error {
+    width: 100%;
+}
+
+.resume-editor,
+.resume-preview-column,
+.resume-editor-section {
+    width: 100%;
+    min-width: 0;
+}
+
+/* =====================================================
+   ANIMATIONS
+===================================================== */
+
+@keyframes resumePageIn {
+    from {
+        opacity: 0;
+        transform: translateY(9px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes resumeCardIn {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes resumeItemIn {
+    from {
+        opacity: 0;
+        transform: translateX(-7px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes resumePreviewIn {
+    from {
+        opacity: 0.75;
+        transform: translateY(5px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes resumeOwlFloat {
+    0%,
+    100% {
+        transform: translateY(0) rotate(-1deg);
+    }
+
+    50% {
+        transform: translateY(-9px) rotate(1deg);
+    }
+}
+
+@keyframes resumeGlow {
+    0%,
+    100% {
+        opacity: 0.65;
+        transform: scale(0.95);
+    }
+
+    50% {
+        opacity: 1;
+        transform: scale(1.08);
+    }
+}
+
+@keyframes resumeSparkle {
+    0%,
+    100% {
+        opacity: 0.35;
+        transform: scale(0.8) rotate(0);
+    }
+
+    50% {
+        opacity: 1;
+        transform: scale(1.12) rotate(18deg);
+    }
+}
+
+@keyframes resumeShapeFloat {
+    0%,
+    100% {
+        transform: rotate(24deg) translateY(0);
+    }
+
+    50% {
+        transform: rotate(38deg) translateY(-16px);
+    }
+}
+
+@keyframes resumePathFlow {
+    to {
+        stroke-dashoffset: -120;
+    }
+}
+
+@keyframes resumePulse {
+    50% {
+        box-shadow: 0 0 0 7px rgba(227, 161, 43, 0.05);
+    }
+}
+
+@keyframes resumeSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+
+/* =====================================================
+   PREVIEW HEADER + EXPORT BUTTONS
+===================================================== */
+
+.resume-preview-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.resume-preview-header h2 {
+    margin: 0;
+    color: #123b5d;
+    font-size: 25px;
+    font-weight: 800;
+}
+
+.resume-export-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+}
+
+.resume-export-button {
+    padding: 10px 14px;
+    border: 1px solid #087b76;
+    border-radius: 8px;
+    color: #fff;
+    background: #087b76;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.resume-export-button:hover:not(:disabled) {
+    background: #096d69;
+    transform: translateY(-2px);
+}
+
+.resume-export-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* =====================================================
+   RESUME PAPER (matches the PDF style)
+===================================================== */
+
+.resume-preview-paper {
+    width: 100%;
+    min-width: 0;
+    min-height: 800px;
+    padding: 40px;
+    border: 1px solid #e0e6e5;
+    color: #222;
+    background: #fff;
+    box-shadow: 0 5px 20px rgba(7, 94, 91, 0.07);
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 12.67px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    animation: resumePreviewIn 0.4s ease both;
+}
+
+/* Name and contact details */
+.resume-preview-paper .resume-preview-personal {
+    margin: 0 0 18px;
+    text-align: center;
+}
+
+.resume-preview-paper .resume-preview-personal h1 {
+    margin: 0 0 3px;
+    color: #141414;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.25;
+    text-transform: uppercase;
+}
+
+.resume-preview-paper .resume-preview-personal p {
+    margin: 2px 0;
+    color: #333;
+    font-size: 12px;
+}
+
+.resume-preview-links {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    column-gap: 10px;
+    row-gap: 2px;
+    margin-top: 3px;
+}
+
+.resume-preview-paper .resume-preview-links p {
+    color: #0050a0;
+    font-size: 12px;
+    margin: 1px 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.resume-preview-link-separator {
+    color: #666;
+    font-size: 12px;
+}
+
+/* Sections */
+.resume-preview-paper .resume-preview-section {
+    margin: 0 0 12px;
+}
+
+.resume-preview-paper .resume-preview-section h3 {
+    margin: 0 0 8px;
+    padding-bottom: 3px;
+    border-bottom: 1px solid #464646;
+    color: #141414;
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.resume-preview-paper .resume-preview-section p {
+    margin: 1px 0;
+    color: #222;
+    font-size: 12.67px;
+    line-height: 1.45;
+}
+
+
+.resume-preview-paper .resume-summary-text {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    text-align: left;
+    text-align-last: auto;
+    word-spacing: normal;
+    overflow-wrap: break-word;
+}
+
+/* Keeps line breaks and bullets typed in descriptions */
+.resume-preview-paper .resume-preview-item > p {
+    white-space: pre-line;
+}
+
+.resume-preview-paper .resume-preview-item {
+    margin-bottom: 8px;
+}
+
+.resume-preview-item:last-child {
+    margin-bottom: 0;
+}
+
+.resume-preview-item strong {
+    color: #141414;
+    font-weight: 700;
+}
+
+.resume-preview-item > strong {
+    display: block;
+}
+
+.resume-preview-paper .resume-preview-section ul {
+    margin: 0;
+    padding-left: 18px;
+}
+
+.resume-preview-paper .resume-preview-section li {
+    margin-bottom: 2px;
+}
+
+/* =====================================================
+   RESPONSIVE DESIGN
+===================================================== */
+
+@media (max-width: 1100px) {
+    .resume-builder-header {
+        flex-wrap: wrap;
+        padding-bottom: 8px;
+    }
+
+    .resume-owl-area {
+        right: 245px;
+        opacity: 0.75;
+    }
+
+    .resume-builder-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .resume-preview-paper {
+        min-height: auto;
+    }
+}
+
+@media (max-width: 700px) {
+    .resume-builder-page {
+        padding: 20px 14px;
+    }
+
+    .resume-builder-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .resume-heading-copy {
+        flex-basis: auto;
+    }
+
+    .resume-owl-area {
+        top: 0;
+        right: 0;
+        width: 125px;
+        height: 115px;
+        opacity: 0.45;
+    }
+
+    .resume-owl-area img {
+        right: 8px;
+        width: 95px;
+        height: 95px;
+    }
+
+    .resume-header-actions {
+        flex-wrap: wrap;
+        padding-top: 0;
+    }
+
+    .resume-editor-section {
+        padding: 17px;
+    }
+
+    .resume-preview-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .resume-export-actions {
+        width: 100%;
+    }
+
+    .resume-export-button {
+        flex: 1;
+    }
+
+    .resume-preview-paper {
+        padding: 20px;
+        font-size: 12px;
+    }
+}
+
+/* =====================================================
+   ACCESSIBILITY - REDUCED MOTION
+===================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+    .resume-builder-page *,
+    .resume-builder-page *::before,
+    .resume-builder-page *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}

@@ -1,6 +1,5 @@
 
-from datetime import datetime, timedelta
-
+from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -32,12 +31,11 @@ ASSESSMENT_DURATION_MINUTES = 30
 # ============================================================
 # EXPIRE OVERDUE ASSESSMENTS
 # ============================================================
-
 def expire_overdue_attempts(
     db: Session,
     student_id: int
 ):
-    current_time = datetime.utcnow()
+    current_time = datetime.now(timezone.utc)
 
     active_attempts = (
         db.query(AssessmentAttempt)
@@ -55,9 +53,13 @@ def expire_overdue_attempts(
         if attempt.attempt_date is None:
             continue
 
-        expiry_time = (
-            attempt.attempt_date
-            + timedelta(minutes=ASSESSMENT_DURATION_MINUTES)
+        started_at = attempt.attempt_date
+
+        if started_at.tzinfo is None:
+            started_at = started_at.replace(tzinfo=timezone.utc)
+
+        expiry_time = started_at + timedelta(
+            minutes=ASSESSMENT_DURATION_MINUTES
         )
 
         if current_time >= expiry_time:

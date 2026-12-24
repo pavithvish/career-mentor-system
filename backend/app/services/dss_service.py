@@ -1,5 +1,6 @@
 
 from collections import defaultdict
+import math
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
@@ -108,6 +109,18 @@ def generate_dss_result(
             for option in options
         }
 
+        # Load all options for the assessment questions once. This avoids
+        # repeatedly querying the database while calculating each response.
+        all_question_options = (
+            db.query(QuestionOption)
+            .filter(QuestionOption.question_id.in_(question_ids))
+            .all()
+        )
+
+        question_option_map = defaultdict(list)
+        for item in all_question_options:
+            question_option_map[item.question_id].append(item)
+
         # ============================================================
         # 5. VALIDATE RESPONSES AND DISTRIBUTION
         # ============================================================
@@ -154,6 +167,15 @@ def generate_dss_result(
 
             if section == "A":
 
+                for value in (option.technical_score, option.management_score):
+                    if value is not None and not math.isfinite(float(value)):
+                        raise HTTPException(
+                            status_code=400,
+                            detail=(
+                                "Section A orientation scores must be finite."
+                            )
+                        )
+
                 section_a_count += 1
 
             elif section == "B":
@@ -181,15 +203,9 @@ def generate_dss_result(
                         )
                     )
 
-                # Check valid competency scores
-
-                question_options = (
-                    db.query(QuestionOption)
-                    .filter(
-                        QuestionOption.question_id
-                        == question.question_id
-                    )
-                    .all()
+                # Validate the full score scale for this question.
+                question_options = question_option_map.get(
+                    question.question_id, []
                 )
 
                 available_scores = [
@@ -207,12 +223,36 @@ def generate_dss_result(
                         )
                     )
 
-                if max(available_scores) <= 0:
+                if any(
+                    not math.isfinite(score) or score < 0
+                    for score in available_scores
+                ):
+                    raise HTTPException(
+                        status_code=400,
+                        detail=(
+                            "Competency option scores must be "
+                            "finite and cannot be negative."
+                        )
+                    )
+
+                maximum_score = max(available_scores)
+                selected_score = float(option.competency_score)
+
+                if maximum_score <= 0:
                     raise HTTPException(
                         status_code=400,
                         detail=(
                             "Maximum competency score must "
                             "be greater than zero."
+                        )
+                    )
+
+                if selected_score > maximum_score:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=(
+                            "Selected competency score exceeds the "
+                            f"maximum for question {question.question_id}."
                         )
                     )
 
@@ -284,13 +324,8 @@ def generate_dss_result(
                     option.competency_score
                 )
 
-                question_options = (
-                    db.query(QuestionOption)
-                    .filter(
-                        QuestionOption.question_id
-                        == question.question_id
-                    )
-                    .all()
+                question_options = question_option_map.get(
+                    question.question_id, []
                 )
 
                 maximum_score = max(
@@ -299,13 +334,9 @@ def generate_dss_result(
                     if item.competency_score is not None
                 )
 
-                percentage = (
-                    selected_score / maximum_score
-                ) * 100
-
-                percentage = max(
-                    0,
-                    min(percentage, 100)
+                percentage = round(
+                    (selected_score / maximum_score) * 100,
+                    2
                 )
 
                 competency_scores[
@@ -394,12 +425,26 @@ def generate_dss_result(
         )
 
         career_requirements = defaultdict(list)
+        seen_career_competencies = set()
 
         for mapping in career_mappings:
+            mapping_key = (
+                mapping.career_id,
+                mapping.competency_id
+            )
 
-            career_requirements[
-                mapping.career_id
-            ].append(mapping)
+            if mapping_key in seen_career_competencies:
+                raise HTTPException(
+                    status_code=400,
+                    detail=(
+                        "Duplicate career competency mapping found "
+                        f"for career {mapping.career_id} and "
+                        f"competency {mapping.competency_id}."
+                    )
+                )
+
+            seen_career_competencies.add(mapping_key)
+            career_requirements[mapping.career_id].append(mapping)
 
         if not career_requirements:
             raise HTTPException(
@@ -412,60 +457,61 @@ def generate_dss_result(
         for career_id, mappings in career_requirements.items():
 
             weighted_score = 0.0
-            total_weight = 0.0
+            assessed_weight = 0.0
+            total_positive_weight = 0.0
 
             for mapping in mappings:
 
-                required_weight = float(
-                    mapping.required_weight or 0
-                )
+                if mapping.required_weight is None:
+                    raise HTTPException(
+                        status_code=400,
+                        detail="Career mapping contains a missing weight."
+                    )
 
-                if required_weight < 0:
+                required_weight = float(mapping.required_weight)
+
+                if not math.isfinite(required_weight) or required_weight < 0:
                     raise HTTPException(
                         status_code=400,
                         detail=(
-                            "Career mapping contains a "
-                            "negative weight."
+                            "Career mapping weights must be finite "
+                            "and cannot be negative."
                         )
                     )
 
+                # Zero-weight mappings do not contribute to either metric.
                 if required_weight == 0:
                     continue
 
+                total_positive_weight += required_weight
                 competency_id = mapping.competency_id
 
-                # Only use competencies assessed
-                # in this student's current assessment.
-
+                # An unassessed competency is not treated as a score of zero.
                 if competency_id not in competency_percentages:
                     continue
 
-                student_score = competency_percentages[
-                    competency_id
-                ]
+                student_score = float(competency_percentages[competency_id])
+                weighted_score += student_score * required_weight
+                assessed_weight += required_weight
 
-                weighted_score += (
-                    student_score * required_weight
-                )
-
-                total_weight += required_weight
-
-            if total_weight <= 0:
+            if total_positive_weight <= 0 or assessed_weight <= 0:
                 continue
 
+            # Suitability is calculated only from assessed requirements.
+            # Coverage is reported separately and does not reduce suitability.
             suitability_score = round(
-                weighted_score / total_weight,
+                weighted_score / assessed_weight,
                 2
             )
-
-            suitability_score = max(
-                0,
-                min(suitability_score, 100)
+            coverage_percentage = round(
+                (assessed_weight / total_positive_weight) * 100,
+                2
             )
 
             calculated_careers.append({
                 "career_id": career_id,
-                "suitability_score": suitability_score
+                "suitability_score": suitability_score,
+                "coverage_percentage": coverage_percentage
             })
 
         if len(calculated_careers) < 3:
@@ -581,6 +627,9 @@ def generate_dss_result(
                     "career_id": career_data["career_id"],
                     "suitability_score": (
                         career_data["suitability_score"]
+                    ),
+                    "coverage_percentage": (
+                        career_data["coverage_percentage"]
                     )
                 }
                 for rank, career_data in enumerate(

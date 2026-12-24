@@ -508,6 +508,51 @@ def get_notification_history(
         "limit": limit
     }
 
+# ============================================================
+# ADMIN - DELETE NOTIFICATION BATCH
+# ============================================================
+
+@router.delete("/admin/history/{batch_id}")
+def delete_notification_batch(
+    batch_id: int,
+    current_admin=Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    batch = (
+        db.query(NotificationBatch)
+        .filter(NotificationBatch.batch_id == batch_id)
+        .first()
+    )
+
+    if not batch:
+        raise HTTPException(
+            status_code=404,
+            detail="Notification not found."
+        )
+
+    try:
+        # Delete all individual student notifications
+        db.query(Notification).filter(
+            Notification.batch_id == batch_id
+        ).delete(synchronize_session=False)
+
+        # Delete the announcement batch
+        db.delete(batch)
+
+        db.commit()
+
+        return {
+            "message": "Notification deleted successfully."
+        }
+
+    except Exception:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=500,
+            detail="Failed to delete notification."
+        )
+
 
 # ============================================================
 # ADMIN - GET RECIPIENTS OF A NOTIFICATION BATCH

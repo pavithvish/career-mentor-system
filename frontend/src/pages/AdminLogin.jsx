@@ -124,20 +124,27 @@ function AdminLogin() {
       </div>
 
       <div className="login-container">
-        <div className="login-brand">
-          <img
-            src="/cms-logo.png"
-            alt="Career Mentor System"
-            className="cms-logo"
-          />
+       <div className="login-brand">
+  <div className="login-logos">
+    <img
+      src="/cms-logo.png"
+      alt="Career Mentor System"
+      className="cms-logo"
+    />
 
-          <p className="login-tagline">
-            Career Mentor System
-            <br />
-            Administrator Portal
-          </p>
-        </div>
+    <img
+      src="/FK-logo.png"
+      alt="Faculty of Computing"
+      className="fk-logo"
+    />
+  </div>
 
+  <p className="login-tagline">
+    Career Mentor System
+    <br />
+    Administrator Portal
+  </p>
+</div>
         <div className="login-card">
           <div className="login-header">
             <div className="login-header-text">

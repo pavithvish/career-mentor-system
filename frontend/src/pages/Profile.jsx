@@ -436,29 +436,6 @@ function Profile() {
             </div>
 
 
-            {/* STUDENT ID */}
-
-            <div className="profile-info-card">
-
-              <div className="profile-info-icon">
-                <span>▣</span>
-              </div>
-
-              <div className="profile-info-content">
-
-                <span className="profile-info-label">
-                  STUDENT ID
-                </span>
-
-                <strong>
-                  {student?.student_id ?? "—"}
-                </strong>
-
-              </div>
-
-            </div>
-
-
             {/* MATRIC NUMBER */}
 
             <div className="profile-info-card">

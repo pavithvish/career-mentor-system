@@ -175,40 +175,12 @@ class QuestionRepository:
         }
 
     # ============================================================
-    # GET PROFILE-BASED ASSESSMENT QUESTIONS
-    # 10 SECTION A + 20 SECTION B
+    # GET RANDOM SECTION A QUESTIONS
+    # 10 GENERAL ORIENTATION QUESTIONS
     # ============================================================
 
     @staticmethod
-    def get_random_assessment_questions(
-        db: Session,
-        student_id: int,
-        question_count: int = 30
-    ):
-
-        if question_count != 30:
-            return None
-
-        # --------------------------------------------------------
-        # GET STUDENT
-        # --------------------------------------------------------
-
-        student = (
-            db.query(Student)
-            .filter(Student.student_id == student_id)
-            .first()
-        )
-
-        if not student:
-            return None
-
-        profile_keywords = (
-            QuestionRepository.get_student_profile_keywords(student)
-        )
-
-        # --------------------------------------------------------
-        # SECTION A: 10 GENERAL ORIENTATION QUESTIONS
-        # --------------------------------------------------------
+    def get_random_section_a_questions(db: Session):
 
         section_a_questions = (
             db.query(Question)
@@ -223,10 +195,36 @@ class QuestionRepository:
             print("Not enough active Section A questions.")
             return None
 
-        selected_section_a = random.sample(
-            section_a_questions,
-            10
+        return random.sample(section_a_questions, 10)
+
+    # ============================================================
+    # GET RANDOM SECTION B QUESTIONS
+    # 20 PROFILE-BASED CAREER ASSESSMENT QUESTIONS
+    # ============================================================
+
+    @staticmethod
+    def get_random_section_b_questions(
+        db: Session,
+        student_id: int
+    ):
+
+        student = (
+            db.query(Student)
+            .filter(Student.student_id == student_id)
+            .first()
         )
+
+        if not student:
+            return None
+
+        profile_keywords = (
+            QuestionRepository.get_student_profile_keywords(student)
+        )
+
+        # Orientation is stored with the attempt. The current career and
+        # competency data does not define a management-specific mapping,
+        # so it must not be used to exclude or fabricate Section B careers.
+        # Existing profile matching and competency allocation stay intact.
 
         # --------------------------------------------------------
         # FIND PROFILE-MATCHED COMPETENCIES
@@ -292,22 +290,41 @@ class QuestionRepository:
         print(matched_competencies)
 
         # --------------------------------------------------------
-        # GET COMPETENCIES REQUIRED BY CAREERS
+        # BUILD PRIORITY TIERS FOR SECTION B
+        # 1. Profile-matched competencies
+        # 2. Related competencies from careers sharing a matched competency
+        # 3. Other required career competencies as a final fallback
         # --------------------------------------------------------
 
         career_competency_rows = (
-            db.query(CareerCompetency.competency_id)
-            .distinct()
+            db.query(
+                CareerCompetency.career_id,
+                CareerCompetency.competency_id,
+                CareerCompetency.required_weight
+            )
+            .filter(CareerCompetency.required_weight > 0)
             .all()
         )
 
-        career_competency_ids = {
-            row[0]
-            for row in career_competency_rows
-        }
+        competencies_by_career = {}
+        career_ids_by_competency = {}
+        career_weight_by_competency = {}
 
-        # Profile-matched competencies come first.
-        # Other career competencies supplement them.
+        for row in career_competency_rows:
+            career_id = row.career_id
+            competency_id = row.competency_id
+            weight = float(row.required_weight or 0)
+
+            competencies_by_career.setdefault(career_id, set()).add(
+                competency_id
+            )
+            career_ids_by_competency.setdefault(
+                competency_id, set()
+            ).add(career_id)
+            career_weight_by_competency[competency_id] = (
+                career_weight_by_competency.get(competency_id, 0)
+                + weight
+            )
 
         matched_ids = sorted(
             matched_competencies.keys(),
@@ -316,134 +333,230 @@ class QuestionRepository:
                 competency_id
             )
         )
+        matched_id_set = set(matched_ids)
 
-        additional_ids = sorted(
-            career_competency_ids - set(matched_ids)
+        # Related competencies are requirements of careers that also
+        # require at least one profile-matched competency.
+        related_scores = {}
+
+        for matched_id in matched_ids:
+            for career_id in career_ids_by_competency.get(matched_id, set()):
+                for related_id in competencies_by_career.get(career_id, set()):
+                    if related_id in matched_id_set:
+                        continue
+
+                    related_scores[related_id] = (
+                        related_scores.get(related_id, 0)
+                        + career_weight_by_competency.get(related_id, 0)
+                    )
+
+        related_ids = sorted(
+            related_scores.keys(),
+            key=lambda competency_id: (
+                -related_scores[competency_id],
+                competency_id
+            )
         )
 
-        candidate_competency_ids = (
-            matched_ids + additional_ids
+        broader_ids = set()
+        for competency_ids in competencies_by_career.values():
+            broader_ids.update(competency_ids)
+
+        broader_ids = sorted(
+            broader_ids - matched_id_set - set(related_ids),
+            key=lambda competency_id: (
+                -career_weight_by_competency.get(competency_id, 0),
+                competency_id
+            )
         )
+
+        # --------------------------------------------------------
+        # GET ACTIVE SECTION B QUESTIONS FOR THE PRIORITY POOL
+        # --------------------------------------------------------
+
+        candidate_competency_ids = list(dict.fromkeys(
+            matched_ids + related_ids + broader_ids
+        ))
 
         if not candidate_competency_ids:
             print("No relevant career competencies found.")
             return None
-
-        print("\n========== ASSESSMENT COMPETENCY POOL ==========")
-        print("Profile-matched:", matched_ids)
-        print("Additional career competencies:", additional_ids)
-
-        # --------------------------------------------------------
-        # GET ACTIVE SECTION B QUESTIONS
-        # --------------------------------------------------------
 
         section_b_questions = (
             db.query(Question)
             .filter(
                 Question.status.ilike("active"),
                 Question.section.ilike("B"),
-                Question.competency_id.in_(
-                    candidate_competency_ids
-                )
+                Question.competency_id.in_(candidate_competency_ids)
             )
             .all()
         )
 
-        # --------------------------------------------------------
-        # GROUP QUESTIONS BY COMPETENCY
-        # --------------------------------------------------------
-
         questions_by_competency = {}
 
         for question in section_b_questions:
+            questions_by_competency.setdefault(
+                question.competency_id, []
+            ).append(question)
 
-            competency_id = question.competency_id
-
-            if competency_id not in questions_by_competency:
-                questions_by_competency[competency_id] = []
-
-            questions_by_competency[competency_id].append(question)
-
-        # Shuffle questions inside each competency.
         for questions in questions_by_competency.values():
             random.shuffle(questions)
 
-        # Keep only competencies that have active questions.
-        ordered_competencies = [
-            competency_id
-            for competency_id in candidate_competency_ids
+        matched_question_competencies = [
+            competency_id for competency_id in matched_ids
+            if questions_by_competency.get(competency_id)
+        ]
+        related_question_competencies = [
+            competency_id for competency_id in related_ids
+            if questions_by_competency.get(competency_id)
+        ]
+        broader_question_competencies = [
+            competency_id for competency_id in broader_ids
             if questions_by_competency.get(competency_id)
         ]
 
-        print("\n========== AVAILABLE QUESTIONS ==========")
-
-        for competency_id in ordered_competencies:
-            print(
-                f"Competency {competency_id}: "
-                f"{len(questions_by_competency[competency_id])} questions"
-            )
-
-        if not ordered_competencies:
-            print("No active Section B questions found.")
-            return None
+        print("\n========== SECTION B PRIORITY TIERS ==========")
+        print("Strong profile matches:", matched_question_competencies)
+        print("Related competencies:", related_question_competencies)
+        print("Broader career competencies:", broader_question_competencies)
 
         # --------------------------------------------------------
-        # SELECT 20 QUESTIONS FAIRLY ACROSS COMPETENCIES
-        # Profile-matched competencies are considered first.
-        # Remaining career competencies supplement the assessment.
+        # SELECT QUESTIONS WITH RESERVED TIER ALLOCATION
+        # Target: 16 strong-match questions + 4 related questions.
+        # If either tier cannot meet its target, fill remaining
+        # slots from the other tiers in priority order.
+        # Round-robin balances competencies within each tier.
         # --------------------------------------------------------
 
         selected_section_b = []
+        selected_counts = {}
 
-        question_positions = {
-            competency_id: 0
-            for competency_id in ordered_competencies
-        }
+        def select_from_tier(tier_competencies, question_limit, available_pool):
+            """Select up to question_limit questions, balanced by competency."""
+            tier_selected = []
+            positions = {
+                competency_id: 0
+                for competency_id in tier_competencies
+            }
 
-        while len(selected_section_b) < 20:
+            while len(tier_selected) < question_limit:
+                added_in_round = False
 
-            added_in_round = False
+                for competency_id in tier_competencies:
+                    if len(tier_selected) >= question_limit:
+                        break
 
-            for competency_id in ordered_competencies:
+                    available = available_pool.get(competency_id, [])
+                    position = positions[competency_id]
 
-                if len(selected_section_b) >= 20:
+                    if position < len(available):
+                        tier_selected.append(available[position])
+                        positions[competency_id] += 1
+                        selected_counts[competency_id] = (
+                            selected_counts.get(competency_id, 0) + 1
+                        )
+                        added_in_round = True
+
+                if not added_in_round:
                     break
 
-                position = question_positions[competency_id]
+            return tier_selected
 
-                available_questions = questions_by_competency[
-                    competency_id
-                ]
+        # First, apply the intended 16 + 4 allocation.
+        selected_section_b.extend(
+            select_from_tier(
+                matched_question_competencies,
+                16,
+                questions_by_competency
+            )
+        )
 
-                if position < len(available_questions):
+        selected_section_b.extend(
+            select_from_tier(
+                related_question_competencies,
+                4,
+                questions_by_competency
+            )
+        )
 
-                    selected_section_b.append(
-                        available_questions[position]
-                    )
+        # Redistribute any unfilled slots in priority order:
+        # remaining strong matches, remaining related, then broader.
+        remaining_slots = 20 - len(selected_section_b)
 
-                    question_positions[competency_id] += 1
-                    added_in_round = True
+        if remaining_slots > 0:
+            for tier_competencies in [
+                matched_question_competencies,
+                related_question_competencies,
+                broader_question_competencies
+            ]:
+                if remaining_slots <= 0:
+                    break
 
-            if not added_in_round:
-                break
+                remaining_pool = {
+                    competency_id: questions_by_competency.get(
+                        competency_id, []
+                    )[selected_counts.get(competency_id, 0):]
+                    for competency_id in tier_competencies
+                }
 
-        # Require exactly 20 Section B questions.
+                additional_questions = select_from_tier(
+                    tier_competencies,
+                    remaining_slots,
+                    remaining_pool
+                )
+
+                selected_section_b.extend(additional_questions)
+                remaining_slots = 20 - len(selected_section_b)
+
         if len(selected_section_b) != 20:
-
             print(
                 "Not enough relevant Section B questions. "
                 f"Required: 20, Available: {len(selected_section_b)}"
             )
-
             return None
+
+        print("\\n========== FINAL SECTION B SELECTION ==========")
+        print("Selected questions:", len(selected_section_b))
+        print("Selected competency distribution:", selected_counts)
 
         random.shuffle(selected_section_b)
 
-        print("\n========== FINAL SECTION B SELECTION ==========")
-        print("Selected questions:", len(selected_section_b))
-        print("Selected competency distribution:", question_positions)
+        return selected_section_b
+
+    # ============================================================
+    # LEGACY 30-QUESTION METHOD
+    # Kept for existing callers while the staged API is introduced.
+    # ============================================================
+
+    @staticmethod
+    def get_random_assessment_questions(
+        db: Session,
+        student_id: int,
+        question_count: int = 30
+    ):
+
+        if question_count != 30:
+            return None
+
+        selected_section_a = (
+            QuestionRepository.get_random_section_a_questions(db)
+        )
+
+        if not selected_section_a:
+            return None
+
+        selected_section_b = (
+            QuestionRepository.get_random_section_b_questions(
+                db,
+                student_id
+            )
+        )
+
+        if not selected_section_b:
+            return None
 
         return selected_section_a + selected_section_b
+
     # ============================================================
     # CREATE QUESTION
     # ============================================================

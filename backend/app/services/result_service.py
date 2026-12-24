@@ -1,4 +1,6 @@
 
+from decimal import Decimal, InvalidOperation
+
 from sqlalchemy.orm import Session
 from fastapi import HTTPException
 
@@ -7,6 +9,7 @@ from app.models.competency_score import CompetencyScore
 from app.models.competency import Competency
 from app.models.career_result import CareerResult
 from app.models.career import Career
+from app.models.career_competency import CareerCompetency
 from app.models.assessment_attempt import AssessmentAttempt
 
 
@@ -58,6 +61,13 @@ def get_result(db: Session, attempt_id: int):
             "score": float(score.score)
         })
 
+    # Only competencies assessed in this attempt
+    assessed_competency_ids = {
+        score.competency_id
+        for score, _ in competency_rows
+        if score.competency_id is not None
+    }
+
     # ============================================================
     # 3. GET TOP CAREERS WITH NAMES
     # ============================================================
@@ -80,9 +90,90 @@ def get_result(db: Session, attempt_id: int):
         .all()
     )
 
+    # ============================================================
+    # 4. CALCULATE CAREER COVERAGE
+    # ============================================================
+
+    career_ids = {
+        result.career_id
+        for result, _ in career_rows
+    }
+
+    career_requirements = []
+
+    if career_ids:
+        career_requirements = (
+            db.query(CareerCompetency)
+            .filter(
+                CareerCompetency.career_id.in_(career_ids)
+            )
+            .all()
+        )
+
+    # Group positive required weights by career
+    career_total_weights = {}
+    career_assessed_weights = {}
+
+    for requirement in career_requirements:
+
+        try:
+            weight = Decimal(
+                str(requirement.required_weight)
+            )
+        except (InvalidOperation, TypeError, ValueError):
+            continue
+
+        # Ignore zero, negative and invalid weights
+        if not weight.is_finite() or weight <= 0:
+            continue
+
+        career_id = requirement.career_id
+
+        career_total_weights[career_id] = (
+            career_total_weights.get(
+                career_id, Decimal("0")
+            ) + weight
+        )
+
+        # Count the weight only if the competency
+        # was assessed in this particular attempt
+        if requirement.competency_id in assessed_competency_ids:
+            career_assessed_weights[career_id] = (
+                career_assessed_weights.get(
+                    career_id, Decimal("0")
+                ) + weight
+            )
+
+    # ============================================================
+    # 5. BUILD CAREER RESULTS
+    # ============================================================
+
     careers = []
 
     for result, career_name in career_rows:
+
+        total_weight = career_total_weights.get(
+            result.career_id,
+            Decimal("0")
+        )
+
+        assessed_weight = career_assessed_weights.get(
+            result.career_id,
+            Decimal("0")
+        )
+
+        if total_weight > 0:
+            coverage_percentage = round(
+                float(
+                    assessed_weight
+                    / total_weight
+                    * Decimal("100")
+                ),
+                2
+            )
+        else:
+            coverage_percentage = 0.0
+
         careers.append({
             "career_id": result.career_id,
             "career_name": career_name,
@@ -91,11 +182,12 @@ def get_result(db: Session, attempt_id: int):
             ),
             "recommendation_rank": (
                 result.recommendation_rank
-            )
+            ),
+            "coverage_percentage": coverage_percentage
         })
 
     # ============================================================
-    # 4. RETURN COMPLETE RESULT
+    # 6. RETURN COMPLETE RESULT
     # ============================================================
 
     return {

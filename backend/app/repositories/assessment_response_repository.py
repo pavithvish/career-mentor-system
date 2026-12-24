@@ -1,4 +1,6 @@
+
 from sqlalchemy.orm import Session
+from sqlalchemy.dialects.mysql import insert
 
 from app.models.assessment_response import AssessmentResponse
 from app.schemas.assessment_response import (
@@ -35,30 +37,26 @@ class AssessmentResponseRepository:
         db: Session,
         response: AssessmentResponseCreate
     ):
-        # One answer per question per assessment attempt.
-        db_response = (
+        stmt = insert(AssessmentResponse).values(
+            attempt_id=response.attempt_id,
+            question_id=response.question_id,
+            option_id=response.option_id
+        )
+
+        stmt = stmt.on_duplicate_key_update(
+            option_id=stmt.inserted.option_id
+        )
+
+        db.execute(stmt)
+        db.commit()
+
+        return (
             AssessmentResponseRepository.get_by_attempt_and_question(
                 db,
                 response.attempt_id,
                 response.question_id
             )
         )
-
-        if db_response is None:
-            db_response = AssessmentResponse(
-                attempt_id=response.attempt_id,
-                question_id=response.question_id,
-                option_id=response.option_id
-            )
-            db.add(db_response)
-        else:
-            # Update the existing answer if the student changes it.
-            db_response.option_id = response.option_id
-
-        db.commit()
-        db.refresh(db_response)
-
-        return db_response
 
     @staticmethod
     def update(

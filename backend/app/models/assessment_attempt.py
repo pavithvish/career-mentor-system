@@ -50,3 +50,9 @@ class AssessmentAttempt(Base):
         "CareerResult",
         back_populates="attempt"
     )
+
+    assigned_questions = relationship(
+    "AssessmentAttemptQuestion",
+    back_populates="attempt",
+    cascade="all, delete-orphan"
+)

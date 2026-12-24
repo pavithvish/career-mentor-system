@@ -24,6 +24,8 @@ from .onet_requirement import ONetRequirement
 from .notification import Notification
 from .notification_batch import NotificationBatch
 from app.models.system_log import SystemLog
+from .student_resume import StudentResume
+from .assessment_attempt_question import AssessmentAttemptQuestion
 
 from app.models.profile_competency_mapping import (
     ProfileCompetencyMapping
@@ -46,8 +48,11 @@ __all__ = [
     "QuestionOption",
     "AssessmentAttempt",
     "AssessmentResponse",
+    "AssessmentAttemptQuestion",
     "OrientationResult",
     "CompetencyScore",
     "CareerResult",
     "ONetRequirement",
+      "StudentResume",
+    
 ]

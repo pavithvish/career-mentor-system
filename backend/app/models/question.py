@@ -89,3 +89,9 @@ class Question(Base):
         "CompetencyMapping",
         back_populates="question"
     )
+
+
+    assessment_assignments = relationship(
+    "AssessmentAttemptQuestion",
+    back_populates="question"
+)

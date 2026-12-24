@@ -2502,7 +2502,7 @@
   color:
     #14867f;
 
-  font-size: 10px;
+  font-size: 15px;
 
   font-weight: 850;
 
@@ -5053,6 +5053,7 @@
   height: auto;
 
   object-fit: contain;
+
 
   filter:
     drop-shadow(

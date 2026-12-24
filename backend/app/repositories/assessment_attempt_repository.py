@@ -6,6 +6,7 @@ from app.models.assessment_response import AssessmentResponse
 from app.models.orientation_result import OrientationResult
 from app.models.competency_score import CompetencyScore
 from app.models.career_result import CareerResult
+from datetime import datetime, timezone
 
 from app.schemas.assessment_attempt import (
     AssessmentAttemptCreate,
@@ -35,8 +36,8 @@ class AssessmentAttemptRepository:
     ):
         db_attempt = AssessmentAttempt(
             student_id=attempt.student_id,
-            attempt_date=attempt.attempt_date,
-            status=attempt.status
+      attempt_date=datetime.now(timezone.utc),
+        status="IN_PROGRESS"
         )
 
         db.add(db_attempt)

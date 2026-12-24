@@ -317,6 +317,36 @@ let cancelled = false;
 
       setResult(resultData);
 
+      console.log("========== SKILL GAP DEBUG ==========");
+
+console.log(
+  "Assessment competencies:",
+  resultData.competencies
+);
+
+console.log(
+  "Career requirements:",
+  requirementsData
+);
+
+console.log(
+  "Software Engineering score:",
+  resultData.competencies?.find(
+    (item) => Number(item.competency_id) === 4
+  )
+);
+
+console.log(
+  "Software Engineering career requirement:",
+  requirementsData.filter(
+    (item) => Number(item.competency_id) === 4
+  )
+);
+
+
+
+console.log("=====================================");
+
       setCareers(
         Array.isArray(careersData) ? careersData : []
       );
@@ -656,6 +686,20 @@ console.log("O*NET response data:", data);
     scoreById,
     scoreByName,
   ]);
+
+
+  console.log("========== FINAL GAP ROWS ==========");
+
+console.table(
+  gapRows.filter(
+    (row) => row.competency_id === 4
+  )
+);
+
+console.log("Selected career:", selectedCareer?.career_name);
+console.log("Selected career ID:", selectedCareer?.career_id);
+
+console.log("====================================");
 
   const summary = useMemo(
     () => ({

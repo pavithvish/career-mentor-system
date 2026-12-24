@@ -28,7 +28,9 @@ class CareerRepository:
         db_career = Career(
             career_name=career.career_name,
             career_type=career.career_type,
-            description=career.description
+            description=career.description,
+            onet_code=career.onet_code
+
         )
 
         db.add(db_career)

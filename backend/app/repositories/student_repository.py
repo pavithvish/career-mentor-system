@@ -1,3 +1,4 @@
+
 from sqlalchemy.orm import Session
 
 from app.models.student import Student
@@ -15,7 +16,6 @@ class StudentRepository:
 
         return db.query(Student).all()
 
-
     # ============================================================
     # GET STUDENT BY ID
     # ============================================================
@@ -29,7 +29,6 @@ class StudentRepository:
         return db.query(Student).filter(
             Student.student_id == student_id
         ).first()
-
 
     # ============================================================
     # GET STUDENT BY EMAIL
@@ -45,6 +44,19 @@ class StudentRepository:
             Student.email == email
         ).first()
 
+    # ============================================================
+    # GET STUDENT BY MATRIC NUMBER
+    # ============================================================
+
+    @staticmethod
+    def get_by_matric_no(
+        db: Session,
+        matric_no: str
+    ):
+
+        return db.query(Student).filter(
+            Student.matric_no == matric_no
+        ).first()
 
     # ============================================================
     # CREATE STUDENT
@@ -87,20 +99,8 @@ class StudentRepository:
 
         return db_student
 
-
     # ============================================================
     # UPDATE PHONE NUMBER AND GENDER
-    # ============================================================
-    #
-    # Used by SETTINGS.
-    #
-    # This function can only update fields contained inside
-    # StudentUpdate:
-    #
-    # - phone_number
-    # - gender
-    #
-    # Email and password are handled separately.
     # ============================================================
 
     @staticmethod
@@ -128,7 +128,6 @@ class StudentRepository:
 
         return db_student
 
-
     # ============================================================
     # UPDATE PROFILE IMAGE
     # ============================================================
@@ -148,15 +147,8 @@ class StudentRepository:
 
         return db_student
 
-
     # ============================================================
     # UPDATE EMAIL
-    # ============================================================
-    #
-    # Email will ONLY be changed after OTP verification.
-    #
-    # Settings will call this after the OTP is successfully
-    # verified.
     # ============================================================
 
     @staticmethod
@@ -174,13 +166,8 @@ class StudentRepository:
 
         return db_student
 
-
     # ============================================================
     # UPDATE PASSWORD
-    # ============================================================
-    #
-    # Password is stored as a HASH.
-    # The service will hash the new password before calling this.
     # ============================================================
 
     @staticmethod
@@ -197,7 +184,6 @@ class StudentRepository:
         db.refresh(db_student)
 
         return db_student
-
 
     # ============================================================
     # DELETE STUDENT

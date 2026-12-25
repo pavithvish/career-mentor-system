@@ -41,24 +41,50 @@ def register_student(
     student: StudentCreate,
     db: Session = Depends(get_db)
 ):
+
     print("\n========== REGISTER ENDPOINT CALLED ==========")
 
-    new_student = AuthService.register_student(
-        db,
-        student
-    )
+    try:
 
-    if new_student is None:
-        raise HTTPException(
-            status_code=400,
-            detail="Email already exists."
+        new_student = AuthService.register_student(
+            db,
+            student
         )
 
-    print("STUDENT CREATED:", new_student.student_id)
+    except ValueError as e:
+
+        raise HTTPException(
+            status_code=409,
+            detail=str(e)
+        )
+
+    except Exception as e:
+
+        db.rollback()
+
+        print(
+            "REGISTRATION ERROR:",
+            repr(e)
+        )
+
+        raise HTTPException(
+            status_code=500,
+            detail="Registration could not be completed. Please try again."
+        )
+
+    print(
+        "STUDENT CREATED:",
+        new_student.student_id
+    )
 
     print("REGISTER SYSTEM LOG TRIGGERED")
 
+    # --------------------------------------------------------
+    # RECORD REGISTRATION IN SYSTEM LOGS
+    # --------------------------------------------------------
+
     try:
+
         log = SystemLogService.create_log(
             db=db,
             action="REGISTER",
@@ -70,13 +96,22 @@ def register_student(
             actor_role="STUDENT"
         )
 
-        print("REGISTER SYSTEM LOG SAVED:", log.log_id)
+        print(
+            "REGISTER SYSTEM LOG SAVED:",
+            log.log_id
+        )
 
     except Exception as e:
+
         db.rollback()
-        print("REGISTER SYSTEM LOG ERROR:", repr(e))
+
+        print(
+            "REGISTER SYSTEM LOG ERROR:",
+            repr(e)
+        )
 
     return new_student
+
 
 # ============================================================
 # LOGIN

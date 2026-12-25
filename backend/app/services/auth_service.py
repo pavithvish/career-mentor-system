@@ -1,10 +1,10 @@
+
 from sqlalchemy.orm import Session
 
 from app.repositories.student_repository import StudentRepository
 from app.repositories.admin_repository import AdminRepository
 
 from app.schemas.student import StudentCreate
-from app.services.system_log_service import SystemLogService
 
 from app.auth.hashing import (
     hash_password,
@@ -34,47 +34,102 @@ class AuthService:
 
         print("========== AUTH SERVICE REGISTER ==========")
 
-        existing_student = StudentRepository.get_by_email(
+        # Normalise email and matric number
+        email = student.email.strip().lower()
+        matric_no = student.matric_no.strip().upper()
+
+        student.email = email
+        student.matric_no = matric_no
+
+        # -----------------------------------------------------
+        # CHECK EXISTING EMAIL
+        # -----------------------------------------------------
+
+        existing_email = StudentRepository.get_by_email(
             db,
-            student.email.strip()
+            email
         )
 
-        if existing_student:
-            print("Student email already exists.")
-            return None
+        # -----------------------------------------------------
+        # CHECK EXISTING MATRIC NUMBER
+        # -----------------------------------------------------
+
+        existing_matric = StudentRepository.get_by_matric_no(
+            db,
+            matric_no
+        )
+
+        # -----------------------------------------------------
+        # HANDLE DUPLICATE EMAIL AND MATRIC NUMBER
+        # -----------------------------------------------------
+
+        if existing_email and existing_matric:
+
+            if existing_email.student_id == existing_matric.student_id:
+
+                raise ValueError(
+                    "Your student account already exists. "
+                    "Please log in using your registered email "
+                    "and password."
+                )
+
+            raise ValueError(
+                "The email and matric number are already associated "
+                "with existing accounts. Please contact the administrator."
+            )
+
+        # -----------------------------------------------------
+        # EMAIL ALREADY EXISTS
+        # -----------------------------------------------------
+
+        if existing_email:
+
+            raise ValueError(
+                "This email is already registered. "
+                "Please log in using your registered email "
+                "and password."
+            )
+
+        # -----------------------------------------------------
+        # MATRIC NUMBER ALREADY EXISTS
+        # -----------------------------------------------------
+
+        if existing_matric:
+
+            raise ValueError(
+                "An account with this matric number already exists. "
+                "Please log in using your registered email "
+                "and password."
+            )
+
+        # -----------------------------------------------------
+        # HASH PASSWORD
+        # -----------------------------------------------------
 
         student.password = hash_password(
             student.password
         )
 
-        # Create student
-        new_student = StudentRepository.create(
-            db,
-            student
-        )
+        # -----------------------------------------------------
+        # CREATE STUDENT
+        # -----------------------------------------------------
 
-        print("STUDENT CREATED:", new_student.student_id)
-
-        # Create system log
         try:
-            print("CREATING REGISTER SYSTEM LOG...")
 
-            log = SystemLogService.create_log(
-                db=db,
-                action="REGISTER",
-                category="AUTH",
-                description="A new student account was registered.",
-                status="SUCCESS",
-                actor_id=str(new_student.student_id),
-                actor_name=new_student.full_name,
-                actor_role="STUDENT"
+            new_student = StudentRepository.create(
+                db,
+                student
             )
 
-            print("SYSTEM LOG CREATED:", log.log_id)
+        except Exception:
 
-        except Exception as e:
             db.rollback()
-            print("SYSTEM LOG ERROR:", repr(e))
+            raise
+
+        print(
+            "STUDENT CREATED:",
+            new_student.student_id
+        )
 
         return new_student
 
@@ -90,9 +145,8 @@ class AuthService:
 
         return StudentRepository.get_by_email(
             db,
-            email.strip()
+            email.strip().lower()
         )
-
 
     # =========================================================
     # GET ADMIN BY EMAIL
@@ -108,7 +162,6 @@ class AuthService:
             db,
             email.strip()
         )
-
 
     # =========================================================
     # STUDENT LOGIN
@@ -172,10 +225,7 @@ class AuthService:
 
         if not password_match:
 
-            print(
-                "Password verification failed!"
-            )
-
+            print("Password verification failed!")
             print("===================================")
 
             return None
@@ -204,7 +254,6 @@ class AuthService:
             "access_token": access_token,
             "token_type": "bearer"
         }
-
 
     # =========================================================
     # FORGOT PASSWORD
@@ -256,14 +305,6 @@ class AuthService:
         # -----------------------------------------------------
         # FRONTEND RESET PAGE
         # -----------------------------------------------------
-        #
-        # IMPORTANT:
-        # Change this URL if your React frontend
-        # runs on a different address.
-        #
-        # Example:
-        # http://localhost:5173/reset-password?token=...
-        #
 
         reset_link = (
             "http://localhost:5173/reset-password"
@@ -283,22 +324,15 @@ class AuthService:
 
         if not email_sent:
 
-            print(
-                "Failed to send password reset email."
-            )
-
+            print("Failed to send password reset email.")
             print("===================================")
 
             return False
 
-        print(
-            "Password reset email sent successfully."
-        )
-
+        print("Password reset email sent successfully.")
         print("===================================")
 
         return True
-
 
     # =========================================================
     # RESET PASSWORD
@@ -343,10 +377,7 @@ class AuthService:
 
         if token_data is None:
 
-            print(
-                "Invalid or expired reset token."
-            )
-
+            print("Invalid or expired reset token.")
             print("===================================")
 
             return (
@@ -418,9 +449,7 @@ class AuthService:
             password_hash
         )
 
-        print(
-            "Password successfully changed."
-        )
+        print("Password successfully changed.")
 
         print(
             "Student ID:",

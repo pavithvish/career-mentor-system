@@ -66,7 +66,7 @@ from app.routes import dashboard
 from app.routes.settings import router as settings_router
 from app.api.notification import router as notification_router
 from app.routes.student_career import router as student_career_router
-from app.routes.onet import router as onet_router
+
 from app.routes import system_log
 
 
@@ -157,7 +157,7 @@ app.include_router(portfolio_api.router)
 
 app.include_router(onet_reference.router)
 
-app.include_router(onet_router)
+
 
 app.include_router(admin_settings_router)
 

@@ -61,135 +61,128 @@ def _rows(conn, sql, params=None):
 
 @router.get("/search-occupations")
 def search_occupations(
-    keyword: str = Query(
-        ...,
-        min_length=1,
-        max_length=150
-    )
+    keyword: str = Query(..., min_length=1, max_length=150)
 ):
-    """
-    Search O*NET occupations using occupation titles,
-    descriptions and alternative job titles.
-    Supports partial and multi-word searches.
-    """
+    """Search computer/IT O*NET occupations by official and reported titles.
 
-    requested = keyword.strip()
+    Results are based on title evidence only. Shared competencies are not
+    used to manufacture loosely related results.
+    """
+    import re
 
+    requested = " ".join(keyword.strip().split())
     if not requested:
-        raise HTTPException(
-            status_code=422,
-            detail="keyword is required"
-        )
+        raise HTTPException(status_code=422, detail="keyword is required")
 
-    # Normalize common occupation wording.
-    normalized = requested.lower().replace("-", " ")
-    tokens = normalized.split()
+    normalized = re.sub(r"[^a-z0-9]+", " ", requested.lower()).strip()
+    raw_tokens = [token for token in normalized.split() if len(token) > 1]
+
+    # "AI / Machine Learning Engineer" should also match the reported title
+    # "Machine Learning Engineer". AI is redundant when the full phrase is
+    # already present; it must not become a mandatory fourth word.
+    if "ai" in raw_tokens and "machine" in raw_tokens and "learning" in raw_tokens:
+        raw_tokens.remove("ai")
+
+    singular = {
+        "engineering": "engineer", "engineers": "engineer",
+        "developers": "developer", "development": "developer",
+        "programmers": "programmer", "programming": "programmer",
+        "administrators": "administrator", "administration": "administrator",
+        "analysts": "analyst", "architects": "architect",
+        "designers": "designer", "specialists": "specialist",
+        "technicians": "technician", "scientists": "scientist",
+    }
+    tokens = list(dict.fromkeys(singular.get(token, token) for token in raw_tokens))
+
+    # Common compound spellings used in IT job titles.
+    token_variants = {
+        "frontend": ["frontend", "front end", "front-end"],
+        "backend": ["backend", "back end", "back-end"],
+        "fullstack": ["fullstack", "full stack", "full-stack"],
+    }
+
+    params = {"requested": requested.lower(), "normalized_phrase": normalized}
+
+    def title_conditions(column, prefix):
+        token_groups = []
+        for index, token in enumerate(tokens):
+            variants = token_variants.get(token, [token])
+            variant_conditions = []
+            for variant_index, variant in enumerate(variants):
+                key = f"{prefix}_{index}_{variant_index}"
+                params[key] = f"%{variant}%"
+                variant_conditions.append(f"LOWER({column}) LIKE :{key}")
+            token_groups.append("(" + " OR ".join(variant_conditions) + ")")
+
+        all_tokens = " AND ".join(token_groups) if token_groups else "1=0"
+        phrase_key = f"{prefix}_phrase"
+        exact_key = f"{prefix}_exact"
+        params[phrase_key] = f"%{normalized}%"
+        params[exact_key] = requested.lower()
+
+        condition = (
+            f"(LOWER({column}) = :{exact_key} "
+            f"OR LOWER({column}) LIKE :{phrase_key} "
+            f"OR ({all_tokens}))"
+        )
+        rank = (
+            f"CASE WHEN LOWER({column}) = :{exact_key} THEN 1000 "
+            f"WHEN LOWER({column}) LIKE :{phrase_key} THEN 900 "
+            f"WHEN ({all_tokens}) THEN 700 ELSE 0 END"
+        )
+        return condition, rank
 
     try:
         with onet_engine.connect() as conn:
-
-            # Match every search word against alternative
-            # job titles, allowing additional words in between.
-            title_conditions = []
-            params = {}
-
-            for index, token in enumerate(tokens):
-                variants = [token]
-
-                if token == "backend":
-                    variants.append("back-end")
-                elif token == "frontend":
-                    variants.append("front-end")
-                elif token == "fullstack":
-                    variants.append("full-stack")
-
-                placeholders = []
-
-                for variant_index, variant in enumerate(variants):
-                    param_name = (
-                        f"token_{index}_{variant_index}"
-                    )
-
-                    placeholders.append(
-                        f"LOWER(jt.job_title) "
-                        f"LIKE :{param_name}"
-                    )
-
-                    params[param_name] = f"%{variant}%"
-
-                title_conditions.append(
-                    "(" + " OR ".join(placeholders) + ")"
-                )
-
-            title_match = " AND ".join(title_conditions)
-
-            params["keyword"] = f"%{requested}%"
+            occupation_condition, occupation_rank = title_conditions("od.title", "occ")
+            job_condition, job_rank = title_conditions("jt.job_title", "job")
 
             sql = f"""
                 SELECT
                     od.onetsoc_code AS code,
                     od.title,
                     od.description,
-
                     GROUP_CONCAT(
                         DISTINCT jt.job_title
                         ORDER BY jt.job_title
                         SEPARATOR ' | '
-                    ) AS matched_job_titles
-
+                    ) AS reported_job_titles,
+                    GREATEST(
+                        MAX({occupation_rank}),
+                        MAX({job_rank})
+                    ) AS relevance_score,
+                    CASE
+                        WHEN MAX({occupation_rank}) >= MAX({job_rank})
+                        THEN 'Occupation title match'
+                        ELSE 'Reported job-title match'
+                    END AS match_type
                 FROM occupation_data od
-
                 LEFT JOIN job_titles jt
                     ON jt.onetsoc_code = od.onetsoc_code
-
                 WHERE
-                    LOWER(od.title) LIKE LOWER(:keyword)
-
-                    OR LOWER(od.description)
-                        LIKE LOWER(:keyword)
-
-                    OR (
-                        {title_match}
-                    )
-
-                GROUP BY
-                    od.onetsoc_code,
-                    od.title,
-                    od.description
-
-                ORDER BY
-                    CASE
-                        WHEN LOWER(od.title) =
-                             LOWER(:keyword)
-                        THEN 0
-                        ELSE 1
-                    END,
-                    od.title
-
-                LIMIT 20
+                    (od.onetsoc_code LIKE '15-12%' OR od.onetsoc_code LIKE '15-2051%')
+                    AND ({occupation_condition} OR {job_condition})
+                GROUP BY od.onetsoc_code, od.title, od.description
+                ORDER BY relevance_score DESC, od.title
+                LIMIT 30
             """
 
-            occupations = _rows(
-                conn,
-                sql,
-                params
-            )
+            rows = _rows(conn, sql, params)
+            # Keep the response shape expected by the existing React component.
+            for row in rows:
+                row["shared_skills"] = 0
+                row["shared_knowledge"] = 0
+                row["shared_work_activities"] = 0
 
-            return occupations
+            return {"occupations": rows}
 
     except SQLAlchemyError as exc:
-
-        logging.exception(
-            "O*NET occupation search failed"
-        )
-
+        logging.exception("O*NET occupation title search failed")
         raise HTTPException(
             status_code=503,
-            detail=(
-                "O*NET occupation search failed. "
-                "Check the backend logs for the actual error."
-            )
+            detail="O*NET occupation search failed. Check backend logs."
         ) from exc
+
 
 # ============================================================
 # GET O*NET OCCUPATION PROFILE
@@ -197,20 +190,29 @@ def search_occupations(
 
 @router.get("/occupation-profile")
 def get_occupation_profile(
-    career_name: str = Query(
-        ...,
+    career_name: str | None = Query(
+        default=None,
         min_length=1,
         max_length=150
     ),
+    onet_code: str | None = Query(
+        default=None,
+        min_length=1,
+        max_length=20
+    ),
     db: Session = Depends(get_db),
 ):
+    """
+    Retrieve a profile by an explicit O*NET code or resolve a career
+    name through CMS mapping, official occupation titles, and reported
+    O*NET job titles.
+    """
+    requested = (career_name or "").strip()
 
-    requested = career_name.strip()
-
-    if not requested:
+    if not requested and not onet_code:
         raise HTTPException(
             status_code=422,
-            detail="career_name is required"
+            detail="Provide career_name or onet_code."
         )
 
     try:
@@ -219,42 +221,24 @@ def get_occupation_profile(
         # STEP 1: FIND THE CAREER IN CMS DATABASE
         # ----------------------------------------------------
 
-        cms_career = (
-            db.query(Career)
-            .filter(
-                func.lower(Career.career_name)
-                == requested.casefold()
+        # An explicit O*NET code is used when an admin selects a
+        # result from the O*NET search list.
+        resolved_code = onet_code.strip() if onet_code else None
+
+        cms_career = None
+        if requested and not resolved_code:
+            cms_career = (
+                db.query(Career)
+                .filter(func.lower(Career.career_name) == requested.casefold())
+                .first()
             )
-            .first()
-        )
 
-        if cms_career:
+            # An existing CMS mapping takes priority.
+            if cms_career and cms_career.onet_code:
+                resolved_code = cms_career.onet_code.strip()
 
-            # Get the O*NET code stored in CMS.
-            if not cms_career.onet_code:
-
-                raise HTTPException(
-                    status_code=404,
-                    detail=(
-                        "This CMS career does not have an "
-                        "O*NET occupation mapping. Please "
-                        "configure its O*NET code in "
-                        "Career Management."
-                    )
-                )
-
-            onet_code = cms_career.onet_code.strip()
-
-        else:
-
-            # ------------------------------------------------
-            # STEP 2: ALLOW DIRECT O*NET OCCUPATION SEARCH
-            # ------------------------------------------------
-
-            # If the supplied name is not a CMS career,
-            # search the O*NET occupation title directly.
-
-            onet_code = None
+        # If no CMS mapping exists, resolve the name using O*NET's
+        # official titles and Sample of Reported Job Titles.
 
         # ----------------------------------------------------
         # STEP 3: CONNECT TO O*NET DATABASE
@@ -262,9 +246,21 @@ def get_occupation_profile(
 
         with onet_engine.connect() as conn:
 
-            if onet_code:
+            if resolved_code:
 
-                # CMS career:
+                # Restrict profiles to O*NET Computer and Mathematical
+                # Occupations (SOC major group 15) only.
+                if not (resolved_code.startswith("15-12") or resolved_code.startswith("15-2051")):
+                    raise HTTPException(
+                        status_code=400,
+                        detail=(
+                            "Only Computer Science and closely related "
+                            "computer/IT occupations (O*NET SOC 15-xxxx) "
+                            "are supported."
+                        )
+                    )
+
+                # Explicit O*NET selection or existing CMS mapping:
                 # Retrieve occupation using the exact
                 # O*NET-SOC code stored in CMS.
 
@@ -280,55 +276,94 @@ def get_occupation_profile(
                     LIMIT 1
                     """,
                     {
-                        "code": onet_code
+                        "code": resolved_code
                     }
                 )
 
             else:
+                # Resolve an unmapped CMS career using O*NET official titles
+                # and reported job titles. Support common title variations.
+                import re
 
-                # Manual O*NET occupation search:
-                # Try exact occupation title first.
+                normalized = re.sub(
+                    r"[^a-z0-9]+", " ", requested.lower()
+                ).strip()
+                raw_tokens = [
+                    token for token in normalized.split() if len(token) > 1
+                ]
+
+                # In "AI / Machine Learning Engineer", AI is an alternate
+                # description, not a required extra word in the O*NET title.
+                if "ai" in raw_tokens and "machine" in raw_tokens and "learning" in raw_tokens:
+                    raw_tokens.remove("ai")
+
+                singular = {
+                    "engineering": "engineer", "engineers": "engineer",
+                    "developers": "developer", "development": "developer",
+                    "programmers": "programmer", "programming": "programmer",
+                    "analysts": "analyst", "architects": "architect",
+                    "designers": "designer", "specialists": "specialist",
+                    "technicians": "technician", "scientists": "scientist",
+                }
+                tokens = list(dict.fromkeys(
+                    singular.get(token, token) for token in raw_tokens
+                ))
+                token_variants = {
+                    "frontend": ["frontend", "front end", "front-end"],
+                    "backend": ["backend", "back end", "back-end"],
+                    "fullstack": ["fullstack", "full stack", "full-stack"],
+                }
+                token_params = {}
+
+                def profile_match(column, prefix):
+                    groups = []
+                    for index, token in enumerate(tokens):
+                        variants = token_variants.get(token, [token])
+                        choices = []
+                        for variant_index, variant in enumerate(variants):
+                            key = f"profile_{prefix}_{index}_{variant_index}"
+                            token_params[key] = f"%{variant}%"
+                            choices.append(f"LOWER({column}) LIKE :{key}")
+                        groups.append("(" + " OR ".join(choices) + ")")
+                    return " AND ".join(groups) if groups else "1=0"
+
+                occupation_match = profile_match("od.title", "occupation")
+                job_title_match = profile_match("jt.job_title", "job")
 
                 occupation_rows = _rows(
                     conn,
-                    """
+                    f"""
                     SELECT
-                        onetsoc_code,
-                        title,
-                        description
-                    FROM occupation_data
-                    WHERE LOWER(title) = LOWER(:title)
-                    ORDER BY onetsoc_code
+                        od.onetsoc_code,
+                        od.title,
+                        od.description
+                    FROM occupation_data od
+                    LEFT JOIN job_titles jt
+                        ON jt.onetsoc_code = od.onetsoc_code
+                    WHERE
+                        (od.onetsoc_code LIKE '15-12%' OR od.onetsoc_code LIKE '15-2051%')
+                        AND (
+                            LOWER(od.title) = LOWER(:requested)
+                            OR LOWER(jt.job_title) = LOWER(:requested)
+                            OR ({occupation_match})
+                            OR ({job_title_match})
+                        )
+                    GROUP BY od.onetsoc_code, od.title, od.description
+                    ORDER BY
+                        GREATEST(
+                            MAX(CASE WHEN LOWER(od.title) = LOWER(:requested) THEN 1000 ELSE 0 END),
+                            MAX(CASE WHEN LOWER(jt.job_title) = LOWER(:requested) THEN 950 ELSE 0 END),
+                            MAX(CASE WHEN ({occupation_match}) THEN 800 ELSE 0 END),
+                            MAX(CASE WHEN ({job_title_match}) THEN 700 ELSE 0 END)
+                        ) DESC,
+                        od.title
                     LIMIT 1
                     """,
                     {
-                        "title": requested
+                        **token_params,
+                        "requested": requested,
                     }
                 )
-
-                # If there is no exact title match,
-                # try a title substring.
-
-                if not occupation_rows:
-
-                    occupation_rows = _rows(
-                        conn,
-                        """
-                        SELECT
-                            onetsoc_code,
-                            title,
-                            description
-                        FROM occupation_data
-                        WHERE LOWER(title) LIKE LOWER(:title)
-                        ORDER BY
-                            CHAR_LENGTH(title),
-                            title
-                        LIMIT 1
-                        """,
-                        {
-                            "title": f"%{requested}%"
-                        }
-                    )
 
             if not occupation_rows:
 
@@ -347,6 +382,18 @@ def get_occupation_profile(
             params = {
                 "code": code
             }
+
+            reported_titles_rows = _rows(
+                conn,
+                """
+                SELECT DISTINCT job_title AS name
+                FROM job_titles
+                WHERE onetsoc_code = :code
+                ORDER BY job_title
+                LIMIT 30
+                """,
+                params
+            )
 
             # ------------------------------------------------
             # STEP 4: WORK ACTIVITIES
@@ -468,6 +515,12 @@ def get_occupation_profile(
                 "title": occupation["title"],
 
                 "description": occupation["description"],
+
+                "reported_job_titles": [
+                    row["name"]
+                    for row in reported_titles_rows
+                    if row["name"]
+                ],
 
                 "activities": [
                     row["name"]

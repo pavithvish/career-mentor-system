@@ -17,7 +17,8 @@ import {
 
 import "./AdminONetManagement.css";
 
-const API_BASE_URL = "https://career-mentor-system.onrender.com";
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
 
 function AdminONetManagement() {
   const [careers, setCareers] = useState([]);
@@ -25,6 +26,8 @@ function AdminONetManagement() {
   const [searchTerm, setSearchTerm] = useState("");
 
   const [onetProfile, setOnetProfile] = useState(null);
+  const [searchResults, setSearchResults] = useState([]);
+  const [selectedOccupationCode, setSelectedOccupationCode] = useState("");
 
   const [careersLoading, setCareersLoading] = useState(true);
   const [profileLoading, setProfileLoading] = useState(false);
@@ -70,11 +73,20 @@ function AdminONetManagement() {
         throw new Error("Unexpected response received from the careers API.");
       }
 
-      setCareers(data);
+      // Strict Computer Science / IT scope:
+      // Only show CMS careers mapped to O*NET Computer and Mathematical
+      // Occupations (SOC major group 15). Unmapped or unrelated careers
+      // are intentionally excluded from this O*NET management page.
+      const computerCareers = data.filter((career) =>
+        (String(career?.onet_code || "").trim().startsWith("15-12") ||
+         String(career?.onet_code || "").trim().startsWith("15-2051"))
+      );
+
+      setCareers(computerCareers);
 
       // Keep the current selection if it still exists.
       setSelectedCareer((previous) => {
-        const stillExists = data.some(
+        const stillExists = computerCareers.some(
           (career) => career.career_name === previous
         );
 
@@ -82,7 +94,9 @@ function AdminONetManagement() {
           return previous;
         }
 
-        return data.length > 0 ? data[0].career_name : "";
+        return computerCareers.length > 0
+          ? computerCareers[0].career_name
+          : "";
       });
     } catch (error) {
       console.error("Load careers error:", error);
@@ -102,8 +116,8 @@ function AdminONetManagement() {
   // LOAD O*NET OCCUPATION PROFILE
   // ----------------------------------------------------------
 
-  const loadOnetProfile = useCallback(async (careerName) => {
-    if (!careerName || !careerName.trim()) {
+  const loadOnetProfile = useCallback(async (careerName, onetCode = "") => {
+    if ((!careerName || !careerName.trim()) && !onetCode) {
       setOnetProfile(null);
       setProfileError("");
       return;
@@ -114,9 +128,11 @@ function AdminONetManagement() {
     setOnetProfile(null);
 
     try {
-      const query = new URLSearchParams({
-        career_name: careerName.trim(),
-      });
+      const query = new URLSearchParams(
+        onetCode
+          ? { onet_code: onetCode }
+          : { career_name: careerName.trim() }
+      );
 
       const response = await fetch(
         `${API_BASE_URL}/onet/occupation-profile?${query.toString()}`
@@ -142,9 +158,68 @@ function AdminONetManagement() {
   }, []);
 
   // ----------------------------------------------------------
-  // SELECT CMS CAREER
+  // SEARCH O*NET OCCUPATIONS AND RELATED CAREERS
   // ----------------------------------------------------------
 
+  const searchOccupations = async (value) => {
+    const keyword = (value || "").trim();
+
+    if (!keyword) {
+      setProfileError("Please enter a career or occupation name.");
+      setOnetProfile(null);
+      setSearchResults([]);
+      setSelectedOccupationCode("");
+      return;
+    }
+
+    setProfileLoading(true);
+    setProfileError("");
+    setOnetProfile(null);
+    setSearchResults([]);
+    setSelectedOccupationCode("");
+
+    try {
+      const query = new URLSearchParams({ keyword });
+      const response = await fetch(
+        `${API_BASE_URL}/onet/search-occupations?${query.toString()}`
+      );
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        throw new Error(
+          data?.detail || "Unable to search the O*NET database."
+        );
+      }
+
+      // O*NET SOC major group 15 covers Computer and Mathematical
+      // Occupations. Never display unrelated occupations in this CMS view.
+      const results = Array.isArray(data?.occupations)
+        ? data.occupations.filter((occupation) =>
+            String(occupation?.code || "").startsWith("15-")
+          )
+        : [];
+
+      if (results.length === 0) {
+        throw new Error(
+          `No matching Computer Science / IT occupation was found for "${keyword}". Search using a relevant computer or IT job title.`
+        );
+      }
+
+      // Show all matching and related occupations as selectable tabs.
+      // Open the closest match by default, while keeping every tab visible.
+      setSearchResults(results);
+      setSelectedOccupationCode(results[0].code);
+      await loadOnetProfile(results[0].title, results[0].code);
+    } catch (error) {
+      console.error("O*NET occupation search error:", error);
+      setProfileError(error.message || "O*NET search failed.");
+    } finally {
+      setProfileLoading(false);
+    }
+  };
+
+  // Selecting a CMS career also searches for related O*NET occupations.
+  // It no longer jumps directly to one profile and hides the other choices.
   const handleCareerSelect = (event) => {
     const careerName = event.target.value;
 
@@ -152,28 +227,22 @@ function AdminONetManagement() {
     setSearchTerm(careerName);
     setOnetProfile(null);
     setProfileError("");
+    setSearchResults([]);
+    setSelectedOccupationCode("");
 
     if (careerName) {
-      loadOnetProfile(careerName);
+      searchOccupations(careerName);
     }
   };
 
-  // ----------------------------------------------------------
-  // SEARCH O*NET PROFILE
-  // ----------------------------------------------------------
-
-  const handleSearch = (event) => {
+  const handleSearch = async (event) => {
     event.preventDefault();
+    await searchOccupations(searchTerm);
+  };
 
-    const careerName = searchTerm.trim();
-
-    if (!careerName) {
-      setProfileError("Please enter a career name to search.");
-      setOnetProfile(null);
-      return;
-    }
-
-    loadOnetProfile(careerName);
+  const handleOccupationSelect = async (occupation) => {
+    setSelectedOccupationCode(occupation.code);
+    await loadOnetProfile(occupation.title, occupation.code);
   };
 
   // ----------------------------------------------------------
@@ -257,7 +326,7 @@ function AdminONetManagement() {
           <div>
             <h3>Find an Occupation</h3>
             <p>
-              Select a CMS career or search using an occupation name.
+              Select a CMS career or search for a Computer Science / IT occupation.
             </p>
           </div>
 
@@ -313,7 +382,7 @@ function AdminONetManagement() {
             <input
               id="onet-search-input"
               type="text"
-              placeholder="e.g. Software Engineer"
+              placeholder="e.g. Data Scientist"
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
             />
@@ -334,13 +403,68 @@ function AdminONetManagement() {
           </button>
         </form>
 
+        {searchResults.length > 0 && (
+          <div className="admin-onet-search-results">
+            <div className="admin-onet-search-results-heading">
+              <div>
+                <h4>Related Computer Science / IT occupations</h4>
+                <p>
+                  Select a tab to view that occupation's profile. The closest
+                  match is selected first; related occupations follow.
+                </p>
+              </div>
+              <span className="admin-onet-match-count">{searchResults.length}</span>
+            </div>
+
+            <div
+              className="admin-onet-occupation-tabs"
+              role="tablist"
+              aria-label="Matching and related O*NET occupations"
+            >
+              {searchResults.map((occupation, index) => {
+                const isSelected = selectedOccupationCode === occupation.code;
+
+                return (
+                  <button
+                    type="button"
+                    role="tab"
+                    id={`onet-tab-${occupation.code.replace(/[^a-zA-Z0-9]/g, "-")}`}
+                    aria-selected={isSelected}
+                    aria-controls="onet-occupation-tab-panel"
+                    tabIndex={isSelected ? 0 : -1}
+                    className={`admin-onet-occupation-tab ${isSelected ? "active" : ""}`}
+                    key={occupation.code}
+                    title={`${occupation.title} (SOC ${occupation.code})`}
+                    onClick={() => handleOccupationSelect(occupation)}
+                  >
+                    <span className="admin-onet-occupation-tab-title">
+                      {occupation.title}
+                    </span>
+                    <span className="admin-onet-occupation-tab-code">
+                      {index === 0 ? "Closest match" : `SOC ${occupation.code}`}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {!careersLoading && careers.length > 0 && (
           <p className="admin-onet-career-count">
-            {filteredCareers.length} matching CMS career
+            {filteredCareers.length} matching CS/IT CMS career
             {filteredCareers.length === 1 ? "" : "s"} in the current list.
           </p>
         )}
-      </section>
+
+      {/* SELECTED OCCUPATION TAB CONTENT */}
+      {(searchResults.length > 0 || profileLoading || profileError) && (
+      <div
+        className="admin-onet-tab-content"
+        id="onet-occupation-tab-panel"
+        role="tabpanel"
+        aria-label="Selected O*NET occupation profile"
+      >
 
       {/* PROFILE LOADING */}
 
@@ -388,6 +512,20 @@ function AdminONetManagement() {
               </div>
 
               <p>{onetProfile.description}</p>
+
+              {Array.isArray(onetProfile.reported_job_titles) &&
+                onetProfile.reported_job_titles.length > 0 && (
+                  <div className="admin-onet-reported-titles">
+                    <h4>Sample of reported job titles</h4>
+                    <div className="admin-onet-reported-title-list">
+                      {onetProfile.reported_job_titles.map((jobTitle, index) => (
+                        <span className="admin-onet-reported-title" key={`${jobTitle}-${index}`}>
+                          {jobTitle}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
             </div>
           </section>
 
@@ -585,11 +723,16 @@ function AdminONetManagement() {
         </div>
       )}
 
+      </div>
+      )}
+      </section>
+
       {/* INITIAL EMPTY STATE */}
 
       {!profileLoading &&
         !profileError &&
         !onetProfile &&
+        searchResults.length === 0 &&
         !careersLoading && (
           <div className="admin-onet-empty-state">
             <div className="admin-onet-empty-icon">

@@ -1,5 +1,4 @@
-
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -29,120 +28,8 @@ import "./Dashboard.css";
 import "./Recommendation.css";
 import "./CareerDetails.css";
 
-const API_BASE_URL = "https://career-mentor-system.onrender.com";
-
-/* =========================================================
-   O*NET OCCUPATION PROFILES
-   Based on the user's uploaded O*NET PDF.
-========================================================= */
-
-const ONET_PROFILES = [
-  {
-    occupation: "Software Developers",
-    code: "15-1252.00",
-    url: "https://www.onetonline.org/link/summary/15-1252.00",
-    summary:
-      "Research, design, and develop computer and network software or specialized utility programs. Analyze user needs and develop software solutions. Update software or enhance existing software capabilities.",
-    careers: [
-      "DevOps Engineer",
-      "Software Engineer",
-    ],
-  },
-  {
-    occupation: "Information Security Analysts",
-    code: "15-1212.00",
-    url: "https://www.onetonline.org/link/summary/15-1212.00",
-    summary:
-      "Plan, implement, upgrade, or monitor security measures for computer networks and information. Assess system vulnerabilities and propose risk mitigation strategies.",
-    careers: [
-      "Information Security Analyst",
-      "Security Analyst",
-      "SOC Analyst",
-    ],
-  },
-  {
-    occupation: "Penetration Testers",
-    code: "15-1299.04",
-    url: "https://www.onetonline.org/link/summary/15-1299.04",
-    summary:
-      "Evaluate network system security by conducting simulated internal and external cyberattacks. Attempt to breach and exploit systems to assess security.",
-    careers: ["Penetration Tester"],
-  },
-  {
-    occupation: "Data Scientists",
-    code: "15-2051.00",
-    url: "https://www.onetonline.org/link/summary/15-2051.00",
-    summary:
-      "Develop techniques and analytical applications to transform raw data into meaningful information. Apply data mining, data modeling, natural language processing, and machine learning to analyze datasets.",
-    careers: [
-      "Data Scientist",
-      "Data Analyst",
-      "AI / Machine Learning Engineer",
-      "AI/Machine Learning Engineer",
-      "Machine Learning Engineer",
-    ],
-  },
-  {
-    occupation: "Database Administrators",
-    code: "15-1242.00",
-    url: "https://www.onetonline.org/link/summary/15-1242.00",
-    summary:
-      "Administer, test, and implement computer databases. Investigate database performance, capacity, scalability, and security issues.",
-    careers: [
-      "Database Administration",
-      "Database Administrator",
-      "Database Administrator (DBA)",
-    ],
-  },
-  {
-    occupation: "Network and Computer Systems Administrators",
-    code: "15-1244.00",
-    url: "https://www.onetonline.org/link/summary/15-1244.00",
-    summary:
-      "Install, configure, and maintain networks, operating systems, and physical or virtual servers. Monitor system resources and maintain network and server availability.",
-    careers: [
-      "Network Engineer",
-      "Network Administrator",
-    ],
-  },
-  {
-    occupation: "Web Developers",
-    code: "15-1254.00",
-    url: "https://www.onetonline.org/link/summary/15-1254.00",
-    summary:
-      "Develop and implement websites, web applications, application databases, and interactive web interfaces. Evaluate code quality, compatibility, website performance, and scalability.",
-    careers: ["Web Developer"],
-  },
-  {
-    occupation: "Information Security Engineers",
-    code: "15-1299.05",
-    url: "https://www.onetonline.org/link/summary/15-1299.05",
-    summary:
-      "Develop and oversee information security procedures and policies. Implement security controls, identify vulnerabilities, and monitor or respond to security incidents.",
-    careers: [
-      "Cloud Engineer",
-      "Information Security Engineer",
-    ],
-  },
-];
-
-function normalizeName(value) {
-  return String(value || "")
-    .trim()
-    .toLowerCase()
-    .replace(/[\u2010-\u2015]/g, "-")
-    .replace(/\s+/g, " ");
-}
-
-function findOnetProfile(careerName) {
-  const normalized = normalizeName(careerName);
-
-  return ONET_PROFILES.find((profile) =>
-    profile.careers.some(
-      (name) => normalizeName(name) === normalized
-    )
-  );
-}
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
 
 /* =========================================================
    SIDEBAR MENU
@@ -174,7 +61,6 @@ const MENU_ITEMS = [
     icon: ChartNoAxesCombined,
     path: "/skill-gap-analysis",
   },
-
 ];
 
 /* =========================================================
@@ -192,6 +78,9 @@ function CareerDetails() {
 
   const [career, setCareer] = useState(null);
   const [competencies, setCompetencies] = useState([]);
+  const [onetProfile, setOnetProfile] = useState(null);
+  const [onetLoading, setOnetLoading] = useState(false);
+  const [onetError, setOnetError] = useState("");
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -208,55 +97,59 @@ function CareerDetails() {
       try {
         setLoading(true);
         setError("");
+        setOnetProfile(null);
+        setOnetError("");
+        setOnetLoading(false);
 
         const token = localStorage.getItem("access_token");
-        const studentId = localStorage.getItem("student_id");
 
         if (!token) {
           navigate("/");
           return;
-        }// =====================================================
-// LOAD CURRENT STUDENT INFORMATION
-// =====================================================
+        }
 
-const studentResponse = await fetch(
-  `${API_BASE_URL}/students/me`,
-  {
-    method: "GET",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-    signal: controller.signal,
-  }
-);
+        // =====================================================
+        // LOAD CURRENT STUDENT INFORMATION
+        // =====================================================
 
-if (studentResponse.status === 401) {
-  localStorage.removeItem("access_token");
-  localStorage.removeItem("student_id");
-  navigate("/");
-  return;
-}
+        const studentResponse = await fetch(
+          `${API_BASE_URL}/students/me`,
+          {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+            signal: controller.signal,
+          }
+        );
 
-if (!studentResponse.ok) {
-  throw new Error("Unable to load student information.");
-}
+        if (studentResponse.status === 401) {
+          localStorage.removeItem("access_token");
+          localStorage.removeItem("student_id");
+          navigate("/");
+          return;
+        }
 
-// /students/me returns the current student object
-const currentStudent = await studentResponse.json();
+        if (!studentResponse.ok) {
+          throw new Error("Unable to load student information.");
+        }
 
-setStudent(currentStudent);
+        // /students/me returns the current student object
+        const currentStudent = await studentResponse.json();
 
-// Load saved profile photo
-const currentStudentId = currentStudent.student_id;
+        setStudent(currentStudent);
 
-const savedPhoto = localStorage.getItem(
-  `cms_profile_photo_${currentStudentId}`
-);
+        // Load saved profile photo
+        const currentStudentId = currentStudent.student_id;
 
-if (savedPhoto) {
-  setProfilePhoto(savedPhoto);
-}
+        const savedPhoto = localStorage.getItem(
+          `cms_profile_photo_${currentStudentId}`
+        );
+
+        if (savedPhoto) {
+          setProfilePhoto(savedPhoto);
+        }
 
         const headers = {
           Authorization: `Bearer ${token}`,
@@ -306,6 +199,61 @@ if (savedPhoto) {
         }
 
         const careerData = await careerResponse.json();
+
+        // =====================================================
+        // LOAD O*NET PROFILE USING THE CMS CAREER NAME
+        // The backend maps career.onet_code to the O*NET database.
+        // =====================================================
+
+        setOnetLoading(true);
+        setOnetError("");
+        setOnetProfile(null);
+
+        try {
+          const onetResponse = await fetch(
+            `${API_BASE_URL}/onet/occupation-profile?career_name=${encodeURIComponent(
+              careerData.career_name
+            )}`,
+            {
+              headers,
+              signal: controller.signal,
+            }
+          );
+
+          if (onetResponse.ok) {
+            const onetData = await onetResponse.json();
+
+            if (onetData && onetData.code && onetData.title) {
+              setOnetProfile(onetData);
+            } else {
+              setOnetError(
+                "The O*NET API returned an incomplete occupation profile."
+              );
+            }
+          } else if (onetResponse.status === 404) {
+            setOnetError(
+              "No O*NET occupation is mapped to this career."
+            );
+          } else {
+            setOnetError(
+              "Unable to retrieve O*NET occupation information."
+            );
+          }
+        } catch (onetFetchError) {
+          if (onetFetchError.name === "AbortError") {
+            throw onetFetchError;
+          }
+
+          console.error("O*NET profile error:", onetFetchError);
+          setOnetError(
+            "Unable to retrieve O*NET occupation information."
+          );
+        } finally {
+          if (!controller.signal.aborted) {
+            setOnetLoading(false);
+          }
+        }
+
         const careerCompetencyData =
           await careerCompetencyResponse.json();
         const competencyData = await competencyResponse.json();
@@ -319,12 +267,12 @@ if (savedPhoto) {
           );
         }
 
-    const competencyMap = new globalThis.Map(
-  competencyData.map((competency) => [
-    competency.competency_id,
-    competency,
-  ])
-);
+        const competencyMap = new globalThis.Map(
+          competencyData.map((competency) => [
+            competency.competency_id,
+            competency,
+          ])
+        );
 
         const requiredCompetencies = careerCompetencyData
           .filter(
@@ -390,11 +338,6 @@ if (savedPhoto) {
 
     return () => controller.abort();
   }, [careerId, navigate]);
-
-  const onetProfile = useMemo(
-    () => findOnetProfile(career?.career_name),
-    [career?.career_name]
-  );
 
   /* =======================================================
      NAVIGATION
@@ -714,13 +657,17 @@ if (savedPhoto) {
                 <div>
                   <h2>About This Occupation</h2>
                   <p>
-                    Occupational information matched from your
-                    O*NET reference PDF.
+                    Occupational information matched using the CMS O*NET
+                    mapping or O*NET Sample of Reported Job Titles.
                   </p>
                 </div>
               </div>
 
-              {onetProfile ? (
+              {onetLoading ? (
+                <div className="career-details-empty">
+                  Loading O*NET occupation information...
+                </div>
+              ) : onetProfile ? (
                 <article className="career-details-onet-card">
                   <div className="career-details-onet-meta">
                     <span className="career-details-onet-label">
@@ -732,13 +679,44 @@ if (savedPhoto) {
                     </span>
                   </div>
 
-                  <h3>{onetProfile.occupation}</h3>
+                  <h3>{onetProfile.title}</h3>
 
-                  <p>{onetProfile.summary}</p>
+                  <p>{onetProfile.description}</p>
+
+                  {Array.isArray(onetProfile.reported_job_titles) &&
+                    onetProfile.reported_job_titles.filter(
+                      (title) => typeof title === "string" && title.trim()
+                    ).length > 0 && (
+                      <div className="career-details-reported-titles">
+                        <div className="career-details-reported-heading">
+                          <strong>Sample of reported job titles</strong>
+                          <span>
+                            {onetProfile.reported_job_titles.filter(
+                              (title) => typeof title === "string" && title.trim()
+                            ).length} titles
+                          </span>
+                        </div>
+
+                        <div className="career-details-reported-list">
+                          {onetProfile.reported_job_titles
+                            .filter(
+                              (title) => typeof title === "string" && title.trim()
+                            )
+                            .map((title, index) => (
+                              <span
+                                className="career-details-reported-chip"
+                                key={`${title}-${index}`}
+                              >
+                                {title.trim()}
+                              </span>
+                            ))}
+                        </div>
+                      </div>
+                    )}
 
                   <a
                     className="career-details-source-link"
-                    href={onetProfile.url}
+                    href={`https://www.onetonline.org/link/summary/${onetProfile.code}`}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
@@ -747,16 +725,14 @@ if (savedPhoto) {
                   </a>
 
                   <p className="career-details-source-note">
-                    This occupation profile may cover several related
-                    CMS job titles. Refer to the official O*NET record
-                    for its complete occupational information.
+                    Career Information Source:{" "}
+                    {onetProfile.source || "O*NET Database"}
                   </p>
                 </article>
               ) : (
                 <div className="career-details-empty">
-                  An O*NET occupation has not yet been mapped to this
-                  career. The page will not display an unrelated
-                  occupational profile.
+                  {onetError ||
+                    "O*NET information is currently unavailable."}
                 </div>
               )}
             </section>
@@ -828,7 +804,6 @@ if (savedPhoto) {
               )}
             </section>
 
-            
             {attemptId && (
               <div className="career-details-next-step">
                 <div>
@@ -856,7 +831,6 @@ if (savedPhoto) {
                 </button>
               </div>
             )}
-
           </div>
         </div>
       </main>

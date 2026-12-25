@@ -21,7 +21,9 @@ import {
 } from "lucide-react";
 import "./AdminCareerManagement.css";
 
-const API_BASE_URL = "https://career-mentor-system.onrender.com";
+const API_BASE_URL = import.meta.env.DEV
+  ? "http://127.0.0.1:8000"
+  : "https://career-mentor-system.onrender.com";
 
 const emptyCareer = {
   career_name: "",
